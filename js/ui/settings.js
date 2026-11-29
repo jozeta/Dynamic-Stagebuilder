@@ -10,7 +10,7 @@ import { WALK_SPEEDS } from "../model/route.js";
 import { RUN_PARTS, RUN_COLORS } from "../model/run-look.js";
 import { LIBRARY_GROUPS, MARKINGS, isShown, setShown } from "../model/visibility.js";
 import { PROPS } from "../model/props.js";
-import { GROUNDS, FOLIAGE, groundTone, gridTone, switchLosesSettings } from "../model/look.js";
+import { GROUNDS, FOLIAGE, WEATHERS, groundTone, gridTone, switchLosesSettings } from "../model/look.js";
 
 // Grid colours offered as swatches (any colour can be picked as well).
 const GRID_COLORS = [["#e2eeff", "Pale blue (Blueprint)"], ["#ffffff", "White"], ["#c8ccd2", "Light grey"], ["#55585c", "Dark grey (Technical)"],
@@ -29,7 +29,10 @@ const SLIDERS = [
   // Outdoor clouds; they drift with Play on.
   ["clouds", "Clouds", 0, 1, 0.05, (v) => (v > 0.01 ? `${Math.round(v * 100)} %` : "Clear")],
   ["cloudSpeed", "Cloud speed", 0, 3, 0.1, (v) => (v ? `${Math.round(v * 100)} %` : "Still")],
-  ["wind", "Wind (0° = toward down range)", 0, 359, 5, (v) => `${Math.round(v)}°`],
+  ["wind", "Wind direction (0° = toward down range)", 0, 359, 5, (v) => `${Math.round(v)}°`],
+  // Weather (outdoors): how much rain or snow, and how hard the wind blows it (and sways the plants).
+  ["weatherAmount", "Rain or snow", 0, 1, 0.05, (v) => (v > 0.01 ? `${Math.round(v * 100)} %` : "None")],
+  ["windStrength", "Wind strength", 0, 1, 0.05, (v) => (v > 0.01 ? `${Math.round(v * 100)} %` : "Still")],
   ["cloudShadow", "Cloud shadows", 0, 1, 0.05, (v) => (v ? `${Math.round(v * 100)} %` : "None")],
   // The sun by hand, when Time of day is off.
   ["sunElevation", "Sun height", 2, 90, 1, (v) => `${Math.round(v)}°`],
@@ -37,7 +40,10 @@ const SLIDERS = [
   ["sunColor", "Sun colour", 0, 1, 0.02, (v) => (v < 0.25 ? "Dark orange" : v < 0.4 ? "Orange" : v < 0.62 ? "Yellow" : v < 0.85 ? "Warm white" : "White")],
 ];
 const SUN_KEYS = ["sunElevation", "sunAzimuth", "sunColor"];
-const OUTDOOR_ONLY = new Set(["haze", "clouds", "cloudSpeed", "wind", "cloudShadow"]);
+const OUTDOOR_ONLY = new Set(["haze", "clouds", "cloudSpeed", "cloudShadow"]);
+// Weather and wind: every surroundings that is out of doors (not a hall, not the blueprint).
+const WEATHER_KEYS = new Set(["wind", "weatherAmount", "windStrength"]);
+const hasWeather = (env) => !["industrial", "blueprint"].includes(env);
 
 export function createSettings({ editor, panel, docked = false, modal = panel.tagName === "DIALOG", hide = [], onToggle = () => {}, getHidden = () => ({ categories: [], props: [] }), onHidden = () => {}, mine = null,
   getSpeed = () => "sprint", onSpeed = () => {}, getRunLook = () => null, onRunLook = () => {} }) {
@@ -266,10 +272,10 @@ export function createSettings({ editor, panel, docked = false, modal = panel.ta
     }
     const rows = SLIDERS.map(([key, label, min, max, step, show]) => {
       const id = `set-${key}`;
-      const off = OUTDOOR_ONLY.has(key) && st.environment !== "outdoor";     // haze and clouds are for the Outdoor range only
+      const off = (OUTDOOR_ONLY.has(key) && st.environment !== "outdoor") || (WEATHER_KEYS.has(key) && !hasWeather(st.environment));     // haze and clouds: the Outdoor range only
       const out = h("output", { for: id, class: "lg-mono settings-value", text: show(look[key]) });
       const input = h("input", { type: "range", class: "lg-slider", id, min, max, step, value: String(look[key]), disabled: off,
-        title: off ? `${label} applies to the Outdoor surroundings` : null,
+        title: off ? `${label} applies ${WEATHER_KEYS.has(key) ? "out of doors" : "to the Outdoor surroundings"}` : null,
         oninput: (e) => { const v = Number(e.target.value); out.textContent = show(v); d({ type: "setLook", patch: { [key]: v } }); } });
       if (key === "sunColor") input.classList.add("sun-color-slider");          // the track shows the colours
       return [key, h("div", { class: "settings-row" }, [h("label", { for: id, text: label }), input, out])];
@@ -289,6 +295,10 @@ export function createSettings({ editor, panel, docked = false, modal = panel.ta
     const foliageSel = h("select", { class: "lg-select", id: "set-foliage", onchange: (e) => d({ type: "setLook", patch: { foliage: e.target.value } }) },
       FOLIAGE.map((f) => h("option", { value: f.id, text: f.name })));
     foliageSel.value = look.foliage || "mixed";
+    // Weather: none, rain or snow (its amount shows once one is chosen).
+    const weatherSel = h("select", { class: "lg-select", id: "set-weather", onchange: (e) => { d({ type: "setLook", patch: { weather: e.target.value } }); fill(); } },
+      WEATHERS.map((w) => h("option", { value: w.id, text: w.name })));
+    weatherSel.value = look.weather || "none";
     // Industrial: the roof (with its trusses and lamps) on or off, for flying the camera about.
     function roofRow(lk) {
       const on = h("input", { type: "checkbox", class: "lg-toggle", id: "set-roof", onchange: (e) => d({ type: "setLook", patch: { roof: e.target.checked } }) });
@@ -356,6 +366,12 @@ export function createSettings({ editor, panel, docked = false, modal = panel.ta
       st.environment === "outdoor" ? h("div", { class: "settings-row" }, [h("label", { for: "set-ground", text: "Ground" }), groundSel]) : null,
       st.environment === "outdoor" ? h("div", { class: "settings-row" }, [h("label", { for: "set-foliage", text: "Foliage" }), foliageSel]) : null,
       ...(st.environment === "outdoor" ? outdoorGridRows(look) : []),
+      ...(hasWeather(st.environment) ? [
+        h("div", { class: "settings-row" }, [h("label", { for: "set-weather", text: "Weather" }), weatherSel]),
+        look.weather && look.weather !== "none" ? row.weatherAmount : null,
+        row.windStrength, row.wind,
+        h("p", { class: "lg-muted hint-text", text: "Rain and snow fall while Play is on; the wind slants them and sways the plants. Rain wets the ground, snow covers it." }),
+      ] : []),
       ...(st.environment === "industrial" ? [roofRow(look), ...outdoorGridRows(look, "floor")] : []),
       ...toneRows,
       ...myRows,
@@ -363,7 +379,7 @@ export function createSettings({ editor, panel, docked = false, modal = panel.ta
       ...(auto ? [row.hour] : SUN_KEYS.map((k) => row[k])),
       row.sun, row.ambient,
       h("div", { class: "settings-row" }, [h("label", { for: "set-shadows", text: "Shadows" }), shadows]),
-      ...["softness", "shadowStrength", "haze", "exposure", "clouds", "cloudShadow", "cloudSpeed", "wind"].map((k) => row[k]),
+      ...["softness", "shadowStrength", "haze", "exposure", "clouds", "cloudShadow", "cloudSpeed"].map((k) => row[k]),
       h("p", { class: "lg-muted", text: "Saved with this stage and used for the printed 3D view. Changing these is not an undo step." }),
     ].filter(Boolean));
   }

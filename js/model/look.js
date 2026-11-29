@@ -2,7 +2,7 @@
 // colour from the time of day. Pure: no DOM, no Three.js.
 const SPEC = {
   hour: [6, 20], sun: [0, 2], ambient: [0, 2], softness: [0, 8], shadowStrength: [0, 1], haze: [0, 1], exposure: [0.5, 1.6],
-  clouds: [0, 1], cloudSpeed: [0, 3], wind: [0, 359], cloudShadow: [0, 1],
+  clouds: [0, 1], cloudSpeed: [0, 3], wind: [0, 359], cloudShadow: [0, 1], weatherAmount: [0, 1], windStrength: [0, 1],
   sunElevation: [2, 90], sunAzimuth: [0, 359], sunColor: [0, 1],
   groundHue: [0, 359], groundIntensity: [0, 1], groundBrightness: [0.4, 1.6], gridIntensity: [0, 1], outdoorGridOpacity: [0, 1],
 };
@@ -15,6 +15,13 @@ const SUN = { sunAuto: true, sunElevation: 35, sunAzimuth: 20, sunColor: 0.8 };
 // The Blueprint paper and the Technical floor can take a colour (null: the surroundings' own), and
 // the Technical walls can be hidden (then its floor runs on to the horizon).
 const TONE = { groundHue: null, groundIntensity: null, groundBrightness: null, walls: true, gridShown: true, gridIntensity: null, gridColor: null };
+// Weather (outdoors): rain or snow falling round the stage (and a wet or snowy ground), how much,
+// and the wind's strength; its direction is `wind` (shared with the clouds).
+export const WEATHERS = Object.freeze([
+  Object.freeze({ id: "none", name: "None" }), Object.freeze({ id: "rain", name: "Rain" }), Object.freeze({ id: "snow", name: "Snow" }),
+]);
+const WEATHER_IDS = WEATHERS.map((w) => w.id);
+const WEATHER = { weather: "none", weatherAmount: 0.6, windStrength: 0.3 };
 // Outdoor: a 1 m grid on the ground, off by default, with its own opacity.
 const OUTDOOR_GRID = { outdoorGrid: false, outdoorGridOpacity: 0.35, roof: true };       // roof: Industrial's Show roof
 /** Each surroundings' own grid: Blueprint's pale ink lines, Technical's dark tile seams (intensity 1 = as drawn). */
@@ -63,7 +70,7 @@ const FOLIAGE_IDS = FOLIAGE.map((f) => f.id);
 
 // Outdoor (the user's chosen look): the sun set by hand, high and warm white, 75 % cloud.
 export const LOOK_DEFAULTS = Object.freeze({ hour: 15.75, sun: 0.85, ambient: 1.05, shadows: true, softness: 4, shadowStrength: 0.55, haze: 0.15, exposure: 1, ground: "gravel", foliage: "nordic",
-  clouds: 0.45, cloudSpeed: 0.5, wind: 70, cloudShadow: 0.5, sunAuto: false, sunElevation: 31, sunAzimuth: 35, sunColor: 0.78, ...TONE, ...OUTDOOR_GRID });
+  clouds: 0.45, cloudSpeed: 0.5, wind: 70, cloudShadow: 0.5, sunAuto: false, sunElevation: 31, sunAzimuth: 35, sunColor: 0.78, ...TONE, ...OUTDOOR_GRID, ...WEATHER });
 // The Technical surroundings: brighter afternoon light with softer, lighter shadows.
 export const TECHNICAL_LOOK = Object.freeze({ hour: 16, sun: 0.85, ambient: 1.05, shadows: true, softness: 4, shadowStrength: 0.55, haze: 0.15, exposure: 1, ground: "sand", foliage: "mixed",
   clouds: 0.45, cloudSpeed: 0.5, wind: 70, cloudShadow: 0.5, sunAuto: false, sunElevation: 31, sunAzimuth: 35, sunColor: 0.78,
@@ -96,6 +103,7 @@ export function cleanLook(look) {
     if (k === "ground") out[k] = GROUND_IDS.includes(v) ? v : def;
     else if (k === "gridColor") out[k] = typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null;
     else if (k === "foliage") out[k] = FOLIAGE_IDS.includes(v) ? v : def;
+    else if (k === "weather") out[k] = WEATHER_IDS.includes(v) ? v : def;
     else if (typeof def === "boolean") out[k] = typeof v === "boolean" ? v : def;
     else if (def === null) out[k] = typeof v === "number" && Number.isFinite(v) ? Math.min(SPEC[k][1], Math.max(SPEC[k][0], v)) : null;
     else out[k] = typeof v === "number" && Number.isFinite(v) ? Math.min(SPEC[k][1], Math.max(SPEC[k][0], v)) : def;

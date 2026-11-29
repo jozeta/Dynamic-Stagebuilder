@@ -9,7 +9,8 @@ import { validateStage } from "../js/model/schema.js";
 test("defaults", () => {
   assert.deepEqual({ ...LOOK_DEFAULTS }, { hour: 15.75, sun: 0.85, ambient: 1.05, shadows: true, softness: 4, shadowStrength: 0.55, haze: 0.15, exposure: 1, ground: "gravel", foliage: "nordic",
     clouds: 0.45, cloudSpeed: 0.5, wind: 70, cloudShadow: 0.5, sunAuto: false, sunElevation: 31, sunAzimuth: 35, sunColor: 0.78,
-    groundHue: null, groundIntensity: null, groundBrightness: null, walls: true, gridShown: true, gridIntensity: null, gridColor: null, outdoorGrid: false, outdoorGridOpacity: 0.35, roof: true });
+    groundHue: null, groundIntensity: null, groundBrightness: null, walls: true, gridShown: true, gridIntensity: null, gridColor: null, outdoorGrid: false, outdoorGridOpacity: 0.35, roof: true,
+    weather: "none", weatherAmount: 0.6, windStrength: 0.3 });
   assert.ok(Object.isFrozen(LOOK_DEFAULTS));
 });
 

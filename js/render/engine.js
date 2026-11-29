@@ -85,6 +85,8 @@ export function createEngine(canvas) {
   return {
     scene, camera, renderer, groups, requestRender, resize, setEnvironment, setLook,
     onRender(fn) { renderHooks.push(fn); },
+    /** Move the rain or snow to where `seconds` of Play have brought it; true while something falls. */
+    tickWeather(seconds) { return env?.weather ? env.weather.tick(seconds) : false; },
     /** Move the clouds to where `seconds` of Play have drifted them; true if they are there and moving. */
     driftClouds(look, seconds) {
       const c = env?.clouds;

@@ -141,6 +141,7 @@ export function applyLook(env, look, bay) {
   if (env.setGrid) { const t = gridTone(look, env.toneName || "technical"); env.setGrid(look.gridShown === false ? { ...t, intensity: 0 } : t); }
   if (env.setRoof) env.setRoof(look.roof !== false);
   if (env.setOutdoorGrid) env.setOutdoorGrid({ shown: look.outdoorGrid === true, opacity: look.outdoorGridOpacity ?? 0.35 });
+  env.weather?.set(look);
   return env;
 }
 

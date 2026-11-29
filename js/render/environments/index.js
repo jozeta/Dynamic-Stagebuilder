@@ -7,6 +7,7 @@ import { custom } from "./custom.js";
 import { industrial } from "./industrial.js";
 export { setTemplate, removeTemplate, getTemplate } from "./custom.js";
 import { disposeGroup } from "./common.js";
+import { createWeather } from "./weather.js";
 export { applyLook } from "./common.js";
 
 const FACTORIES = { technical, outdoor, blueprint, industrial };
@@ -18,10 +19,15 @@ export function createEnvironment(name, bay, options = {}) {
   const make = name.startsWith("custom:") ? (b, o) => custom(b, { ...o, templateId: name.slice(7) }) : FACTORIES[name];
   if (!make) throw new Error(`Unknown environment: ${name}`);
   const env = make(bay, options);
+  // Weather (rain, snow, wind) outdoors: not in a hall (lit indoors) or on the blueprint.
+  const weather = env.indoor || name === "blueprint" ? null : createWeather(bay, env);
+  if (weather) env.group.add(weather.group);
   return {
     ...env,
+    weather,
     hazeFog: null,
     dispose() {
+      weather?.dispose();
       env.clouds?.dispose();
       disposeGroup(env.group);
       if (env.background?.isTexture) env.background.dispose();
