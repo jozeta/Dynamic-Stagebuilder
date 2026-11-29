@@ -2,7 +2,7 @@
 // and round the bay, a wet (darker, glossier) or snowy ground, and wind (look.windStrength, from
 // look.wind's direction) that slants the rain and snow and sways the plants. Positions are worked
 // out from the Play time, so a paused view (and the printed 3D view) holds still. Never touches
-// the stage group.
+// the stage group, so an earth berm (a prop) stays dry and bare.
 import * as THREE from "three";
 
 const MAX = { rain: 9000, snow: 6000 };     // drops and flakes at full amount (half on touch devices)
@@ -27,8 +27,8 @@ function groundShader(material) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uWet: U.uWet, uSnow: U.uSnow });
     shader.fragmentShader = `uniform float uWet; uniform float uSnow;\n${shader.fragmentShader}`
-      .replace("#include <map_fragment>", `#include <map_fragment>
-        diffuseColor.rgb *= 1.0 - 0.38 * uWet;                                    // wet: darker
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        diffuseColor.rgb *= 1.0 - 0.38 * uWet;                                    // wet: darker (after the ground's own tints)
         float wxLum = dot(diffuseColor.rgb, vec3(0.333));
         float wxSnow = clamp(uSnow * 1.7 - (0.45 - wxLum) * 0.5, 0.0, 1.0);    // snow lies first on the lighter grains
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.97, 0.98, 1.0), wxSnow);`)
@@ -87,20 +87,21 @@ export function createWeather(bay, env) {
   const ground = { wet: 0, snow: 0 };
   const wrap = (v, lo, span) => lo + ((((v - lo) % span) + span) % span);
 
-  // The materials the weather changes: the ground (and berm earth) and the plants.
+  // The materials the weather changes: the surroundings' ground and plants (never the stage's props).
   const shaded = () => {
     env.group.traverse((o) => {
       if (!o.isMesh || o.parent === group) return;
       for (const m of [].concat(o.material)) {
         if (!m) continue;
-        if (o.userData.ground || o.name === "berm-earth") groundShader(m);
+        if (o.userData.ground) groundShader(m);        // the surroundings' floor; stage props (a berm) stay as they are
         else if (o.isInstancedMesh) swayShader(m);
       }
     });
   };
 
   function tick(seconds) {
-    if (!group.visible || !state.n) return false;
+    U.uTime.value = seconds;                                   // the plants sway in any wind
+    if (!group.visible || !state.n) return U.uSway.value > 0.01;
     const [vx, vy, vz] = state.v;
     if (state.kind === "rain") {
       const p = rainGeo.attributes.position.array;

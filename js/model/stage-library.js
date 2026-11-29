@@ -27,10 +27,13 @@ export const STAGE_LIBRARY = Object.freeze([...LIBRARY_STAGES, ...MORE_STAGES]);
 export const libraryFolders = (stages = STAGE_LIBRARY) =>
   LIBRARY_CATEGORIES.map((c) => ({ ...c, stages: stages.filter((s) => s.category === c.id) }));
 
+// A drill with a fixed procedure fires a set number of rounds; a Comstock course is counted from its targets.
+const isFixed = (spec) => spec.fixed === true || spec.category === "drill";
+
 /** A new stage (new id, fresh copies of everything) built from a library entry. */
 export function libraryStage(spec) {
   let s = createStage({ name: spec.name, width: spec.bay?.width ?? 20, depth: spec.bay?.depth ?? 30 });
-  s = { ...s, briefing: { ...s.briefing, ...(spec.briefing || {}), stageType: "", ...(spec.rounds ? { rounds: spec.rounds } : {}) } };
+  s = { ...s, briefing: { ...s.briefing, ...(spec.briefing || {}), stageType: "", ...(spec.rounds && isFixed(spec) ? { rounds: spec.rounds } : {}) } };
   for (const o of spec.objects) s = addObject(s, o.type, o.position, o.rotation ?? 0, o.params ?? {}).stage;
   for (const l of spec.lines || []) s = addLine(s, l.type, l.points, l.closed ?? l.type === "shooting-area").stage;
   if (spec.start) s = setStart(s, spec.start.position, spec.start.facing ?? 0);
@@ -45,7 +48,7 @@ export function libraryStage(spec) {
 /** What a library card shows: rounds and targets, counted from the built stage. */
 export function librarySummary(spec) {
   const st = stageStats(libraryStage(spec));
-  return { rounds: `${spec.rounds ?? st.minRounds} rounds`, targets: targetsText(st), stats: st };
+  return { rounds: `${st.minRounds} rounds`, targets: targetsText(st), stats: st };
 }
 
 const infoCache = new Map();
@@ -56,8 +59,8 @@ const infoCache = new Map();
  */
 export function libraryInfo(spec) {
   if (infoCache.has(spec.id)) return infoCache.get(spec.id);
-  const min = spec.rounds ?? stageStats(libraryStage(spec)).minRounds;
-  const fixed = spec.fixed === true || spec.category === "drill";
+  const min = stageStats(libraryStage(spec)).minRounds;
+  const fixed = isFixed(spec);
   const L = SCORING.courseLimits;
   const course = min <= L.Short ? "Short" : min <= L.Medium ? "Medium" : "Long";
   const range = { Short: `up to ${L.Short}`, Medium: `${L.Short + 1} to ${L.Medium}`, Long: `${L.Medium + 1} to ${L.Long}` }[course];

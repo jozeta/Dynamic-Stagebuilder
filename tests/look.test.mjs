@@ -61,7 +61,8 @@ test("Technical surroundings have their own light defaults; reset and switching 
   const { lookDefaults, TECHNICAL_LOOK } = await import("../js/model/look.js");
   assert.deepEqual({ ...TECHNICAL_LOOK }, { hour: 16, sun: 0.85, ambient: 1.05, shadows: true, softness: 4, shadowStrength: 0.55, haze: 0.15, exposure: 1, ground: "sand", foliage: "mixed",
     clouds: 0.45, cloudSpeed: 0.5, wind: 70, cloudShadow: 0.5, sunAuto: false, sunElevation: 31, sunAzimuth: 35, sunColor: 0.78,
-    groundHue: 220, groundIntensity: 0, groundBrightness: 1.1, walls: false, gridShown: true, gridIntensity: 0.4, gridColor: null, outdoorGrid: false, outdoorGridOpacity: 0.35, roof: true });
+    groundHue: 220, groundIntensity: 0, groundBrightness: 1.1, walls: false, gridShown: true, gridIntensity: 0.4, gridColor: null, outdoorGrid: false, outdoorGridOpacity: 0.35, roof: true ,
+    weather: "none", weatherAmount: 0.6, windStrength: 0.3 });
   assert.deepEqual(lookDefaults("technical"), TECHNICAL_LOOK);
   assert.deepEqual(lookDefaults("outdoor"), LOOK_DEFAULTS);
   const ed = createEditor();

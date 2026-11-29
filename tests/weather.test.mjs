@@ -83,3 +83,12 @@ test("indoors and on the blueprint there is no weather", () => {
     env.dispose();
   }
 });
+
+test("wind alone (no rain or snow) still sways the plants with Play; still air doesn't", () => {
+  const env = createEnvironment("outdoor", bay);
+  applyLook(env, { ...LOOK_DEFAULTS, weather: "none", windStrength: 0.8 }, bay);
+  assert.equal(env.weather.tick(1.5), true, "keeps drawing for the sway");
+  applyLook(env, { ...LOOK_DEFAULTS, weather: "none", windStrength: 0 }, bay);
+  assert.equal(env.weather.tick(2), false);
+  env.dispose();
+});

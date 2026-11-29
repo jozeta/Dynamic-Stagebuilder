@@ -92,3 +92,15 @@ test("picking another layout starts every card the right way up", async () => {
   const p = ed.stage().objects.find((o) => o.id === id).params;
   assert.deepEqual([p.flip1, p.flip2, p.flip3], [false, false, false]);
 });
+
+test("an upside-down card's painted hard cover follows the flipped card's shape", () => {
+  const g = buildProp(obj({ layout: "single", flip1: true, card1: "target:lower-1/3" }));
+  let paint = null;
+  g.traverse((o) => { if (o.userData.part === "cover") paint = o; });
+  assert.ok(paint, "painted");
+  const p = paint.geometry.attributes.position;
+  const bottom = [];
+  for (let i = 0; i < p.count; i++) if (p.getY(i) < 1e-6) bottom.push(p.getX(i));
+  const span = Math.max(...bottom) - Math.min(...bottom);
+  assert.ok(Math.abs(span - 0.17) < 0.005, `the flipped card's bottom edge is its 17 cm top edge (${span.toFixed(3)})`);
+});

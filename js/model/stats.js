@@ -14,7 +14,9 @@ export function stageStats(stage, rules = SCORING) {
     if (kind === "paper") { const c = arrayCounts(o); paper += c.paper; noShoots += c.noshoot; }
     else if (kind === "steel") steel += steelCount(o);
   }
-  const minRounds = paper * rules.hitsPerPaper + steel * rules.hitsPerSteel;
+  // A fixed drill (from the library) fires a set number of rounds, more than its targets need.
+  const fixed = Number.isFinite(stage.briefing?.rounds) ? stage.briefing.rounds : 0;
+  const minRounds = Math.max(fixed, paper * rules.hitsPerPaper + steel * rules.hitsPerSteel);
   const maxPoints = paper * rules.hitsPerPaper * rules.pointsPerPaperHit + steel * rules.hitsPerSteel * rules.pointsPerSteelHit;
   const limits = rules.courseLimits;
   let suggestedType = null;

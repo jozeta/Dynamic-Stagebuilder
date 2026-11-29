@@ -74,7 +74,7 @@ export const LOOK_DEFAULTS = Object.freeze({ hour: 15.75, sun: 0.85, ambient: 1.
 // The Technical surroundings: brighter afternoon light with softer, lighter shadows.
 export const TECHNICAL_LOOK = Object.freeze({ hour: 16, sun: 0.85, ambient: 1.05, shadows: true, softness: 4, shadowStrength: 0.55, haze: 0.15, exposure: 1, ground: "sand", foliage: "mixed",
   clouds: 0.45, cloudSpeed: 0.5, wind: 70, cloudShadow: 0.5, sunAuto: false, sunElevation: 31, sunAzimuth: 35, sunColor: 0.78,
-  groundHue: 220, groundIntensity: 0, groundBrightness: 1.1, walls: false, gridShown: true, gridIntensity: 0.4, gridColor: null, ...OUTDOOR_GRID });
+  groundHue: 220, groundIntensity: 0, groundBrightness: 1.1, walls: false, gridShown: true, gridIntensity: 0.4, gridColor: null, ...OUTDOOR_GRID, ...WEATHER });
 
 // Blueprint: late-morning light with soft shadows; no haze.
 export const BLUEPRINT_LOOK = Object.freeze({ hour: 11, sun: 0.85, ambient: 1.05, shadows: true, softness: 4, shadowStrength: 0.55, haze: 0.15, exposure: 1, ground: "sand", foliage: "mixed",

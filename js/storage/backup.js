@@ -108,7 +108,8 @@ export function parseBackup(text, { maxBytes = MAX_BYTES, now = Date.now() } = {
   for (const f of folders) {
     const seen = new Set([f.id]);
     for (let at = byId.get(f.parent); at; at = byId.get(at.parent)) {
-      if (seen.has(at.id)) { f.parent = null; break; }
+      if (at.id === f.id) { f.parent = null; break; }      // back to itself: f is in the loop
+      if (seen.has(at.id)) break;                          // a loop above f: fixed when its own folders come
       seen.add(at.id);
     }
   }

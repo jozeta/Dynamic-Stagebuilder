@@ -113,7 +113,9 @@ export function buildPaper(obj) {
     g.add(card);
     const cut = coverCut(c.cover, size.w, size.h);
     if (cut) {
-      const poly = clipPolygon(outline, cut);
+      // Upside down, the cover is still painted on the lower part as the shooter sees it, cut from the turned card's outline.
+      const shape = c.flip ? outline.map(([x, y]) => [-x, size.h - y]) : outline;      // a half turn: same winding
+      const poly = clipPolygon(shape, cut);
       if (poly.length >= 3) {
         const paint = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(poly)), getMaterial("hard-cover"));
         paint.position.set(c.x + shift, mount + c.y, cardZ(c.layer) + shiftZ - 0.0008);

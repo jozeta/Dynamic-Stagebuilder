@@ -146,7 +146,8 @@ export function createCameraRig(engine, domElement) {
 
   /** The camera as plain data ({ position, target, fov }), to remember it across reloads. */
   const getView = () => ({ position: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov });
-  const setView = (v) => { stopWalk(); lens(v.fov); look(v.position, v.target); };
+  // keepWalk: put the view back without ending a walk in progress (after the print snapshot).
+  const setView = (v, { keepWalk = false } = {}) => { if (!keepWalk) stopWalk(); lens(v.fov); look(v.position, v.target); };
 
   // The view pad: pan, tilt, rise or dolly by `amount` (degrees or metres). Tilt stays a little below
   // level, where the orbit controls allow it, so the camera never jumps on the next drag.

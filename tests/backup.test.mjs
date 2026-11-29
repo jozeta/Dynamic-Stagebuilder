@@ -126,3 +126,14 @@ test("a restore that fails part way (storage full) takes back what it wrote and 
   assert.equal((await writeBackup(store, r)).ok, true);
   assert.equal((await store.list()).length, 3);
 });
+
+test("a folder inside a looped folder keeps its parent; only the loop is broken", () => {
+  const text = backupToJson({ folders: [
+    { kind: "folder", id: "F", name: "F", parent: "A", items: [] },
+    { kind: "folder", id: "A", name: "A", parent: "B", items: [] },
+    { kind: "folder", id: "B", name: "B", parent: "A", items: [] }] });
+  const r = parseBackup(text);
+  const by = Object.fromEntries(r.folders.map((f) => [f.name, f]));
+  assert.equal(by.F.parent, by.A.id, "F stays in A");
+  assert.ok(by.A.parent === null || by.B.parent === null, "the loop is broken");
+});

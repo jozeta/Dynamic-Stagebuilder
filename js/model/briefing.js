@@ -31,7 +31,7 @@ export function briefingRows(stage) {
     { label: "Stage type", value: stageTypeText(stage, s), counted: !b.stageType },
     free("Scoring", b.scoring),
     counted("Targets", targetsText(s)),
-    b.rounds ? free("Minimum rounds", b.rounds) : counted("Minimum rounds", s.minRounds),     // a drill's fixed count
+    counted("Minimum rounds", s.minRounds),
     counted("Maximum points", s.maxPoints),
     ...(activationText(stage) ? [counted("Activated", activationText(stage))] : []),
     free("Start signal", b.startSignal),

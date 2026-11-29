@@ -288,7 +288,7 @@ function snapshot() {
   engine.renderer.setPixelRatio(ratio);
   engine.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   engine.groups.helper.visible = helperWas;
-  rig.setView(view);
+  rig.setView(view, { keepWalk: true });     // a Play run walking on keeps walking
   engine.requestRender();
   return url;
 }
@@ -732,11 +732,14 @@ playButton = (() => {
     const st = editor.stage();
     const positions = st.objects.some((o) => o.type === "shooting-position");
     const clouds = st.settings.environment === "outdoor" && (st.settings.look?.clouds ?? 0) > 0.01 && (st.settings.look?.cloudSpeed ?? 0) > 0;
-    const weather = ["rain", "snow"].includes(st.settings.look?.weather) && (st.settings.look?.weatherAmount ?? 0) > 0;
+    // Rain, snow or wind in the plants: only where there is weather (not in a hall or on the blueprint).
+    const outdoors = !["industrial", "blueprint"].includes(st.settings.environment);
+    const lk = st.settings.look ?? {};
+    const weather = outdoors && ((["rain", "snow"].includes(lk.weather) && (lk.weatherAmount ?? 0) > 0) || (lk.windStrength ?? 0) > 0.01);
     b.hidden = animator.count() === 0 && !positions && !clouds && !weather;
     b.setAttribute("aria-pressed", String(animator.playing()));
     b.replaceChildren(icon(animator.playing() ? "pause" : "play"), animator.playing() ? "Pause" : "Play");
-    b.title = animator.playing() ? "Pause: animated props and clouds stop, and Shooter's eye jumps between positions" : "Play: animated props and clouds move, and Shooter's eye walks between positions";
+    b.title = animator.playing() ? "Pause: animated props, clouds and weather stop, and Shooter's eye jumps between positions" : "Play: animated props, clouds, rain, snow and wind move, and Shooter's eye walks between positions";
   };
   document.querySelector(".camera-bar")?.append(b);
   b.update();

@@ -27,7 +27,7 @@ const turn = (deg) => ((deg % 360) + 360) % 360;
 // Props placed one tap after another until Esc or Enter (the others are placed one at a time).
 const REPEAT_PLACE = new Set(["shooting-position"]);
 // What still works on a read-only stage (a view link): looking, selecting and measuring, and the
-// view choices (look, surroundings, grid), which are never undo steps. Everything else is ignored.
+// view choices (look, surroundings), which are never undo steps. Everything else is ignored.
 const VIEW_ACTIONS = new Set(["select", "cancel", "setMode", "beginMeasure", "addMeasurePoint", "clearMeasures", "copy", "selectAll", "setLook", "setEnvironment", "load"]);
 // The start position moved or turned (keeping its saved Shooter's eye view only when not turned).
 const startAt = (stage, patch) => (stage.start ? setStart(stage, patch.position ?? stage.start.position, patch.facing ?? stage.start.facing) : stage);

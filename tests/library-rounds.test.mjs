@@ -36,3 +36,16 @@ test("a drill of more rounds than a Long course allows says so instead of a rang
   const big = libraryInfo(STAGE_LIBRARY.find((s) => s.id === "barricade-standard"));
   assert.ok(big.minShots > SCORING.courseLimits.Long, "the example is over the limit");
 });
+
+test("only a fixed drill keeps its round count; every count (panel, match, checks) follows the stage", async () => {
+  const { stageStats } = await import("../js/model/stats.js");
+  const { addObject } = await import("../js/model/stage.js");
+  const aces = libraryStage(STAGE_LIBRARY.find((s) => s.id === "four-aces"));
+  assert.equal(stageStats(aces).minRounds, 4, "the drill's 4, not the 2 its one target needs");
+  const comstock = STAGE_LIBRARY.find((s) => s.rounds && !(s.fixed === true || s.category === "drill"));
+  if (comstock) assert.equal(libraryStage(comstock).briefing.rounds, undefined, `${comstock.id} is counted from the stage`);
+  let more = aces;
+  for (const x of [-2, 2, 4]) more = addObject(more, "paper-ipsc", [x, 10]).stage;
+  assert.ok(stageStats(more).minRounds > 4, "added targets still count");
+  assert.equal(briefingRows(more).find((r) => r.label === "Minimum rounds").value, String(stageStats(more).minRounds));
+});
