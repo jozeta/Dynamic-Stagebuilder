@@ -274,8 +274,7 @@ function updateHint(state) {
 // dialog, where "Save as PDF" makes the PDF.
 function snapshot() {
   if (!canvas.clientWidth || !canvas.clientHeight) return null;   // hidden (already in print layout): no picture
-  const cam = engine.camera.position.clone();
-  const target = rig.controls.target.clone();
+  const view = rig.getView();                 // position, target and lens (Shooter's eye has its own)
   const helperWas = engine.groups.helper.visible;
   engine.groups.helper.visible = false;
   rig.preset("iso", editor.stage());
@@ -289,9 +288,7 @@ function snapshot() {
   engine.renderer.setPixelRatio(ratio);
   engine.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   engine.groups.helper.visible = helperWas;
-  engine.camera.position.copy(cam);
-  rig.controls.target.copy(target);
-  rig.controls.update();
+  rig.setView(view);
   engine.requestRender();
   return url;
 }

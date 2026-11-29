@@ -21,6 +21,7 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
   added is taken back and the reason is shown. A failed import shows a message.
 - Fix: a backup whose folders were nested in a loop is restored with that folder at the top level,
   so its stages don't disappear from the Projects lists.
+- Fix: printing from Shooter's eye no longer leaves the view with the wider isometric lens.
 - Three more paper target layouts, after photos of real stages: two with the lower one in front
   over two thirds of the upper; the same with a no-shoot between them (a white strip shows above
   the front card); and three stacked, each lower one in front of the one above.
