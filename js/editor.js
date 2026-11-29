@@ -28,7 +28,7 @@ const turn = (deg) => ((deg % 360) + 360) % 360;
 const REPEAT_PLACE = new Set(["shooting-position"]);
 // What still works on a read-only stage (a view link): looking, selecting and measuring, and the
 // view choices (look, surroundings, grid), which are never undo steps. Everything else is ignored.
-const VIEW_ACTIONS = new Set(["select", "cancel", "setMode", "beginMeasure", "addMeasurePoint", "clearMeasures", "copy", "selectAll", "setLook", "setEnvironment", "toggleGrid", "load"]);
+const VIEW_ACTIONS = new Set(["select", "cancel", "setMode", "beginMeasure", "addMeasurePoint", "clearMeasures", "copy", "selectAll", "setLook", "setEnvironment", "load"]);
 // The start position moved or turned (keeping its saved Shooter's eye view only when not turned).
 const startAt = (stage, patch) => (stage.start ? setStart(stage, patch.position ?? stage.start.position, patch.facing ?? stage.start.facing) : stage);
 
@@ -61,8 +61,11 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
     return fit(raw, s);
   }
 
+  // An edit whose stage reads the same as before (an unknown id, nothing to change) is no undo step.
   function edit(next) {
-    state.history = commit(state.history, assignLabels(pruneGroups(next)));
+    const clean = assignLabels(pruneGroups(next));
+    if (clean !== present() && JSON.stringify(clean) === JSON.stringify(present())) return;
+    state.history = commit(state.history, clean);
     state.selection = pruneSelection(state.selection, present());
   }
 
@@ -166,12 +169,13 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
     // Shooter's eye move arrows: one step relative to the position's facing, unsnapped, in the bay.
     stepPosition({ id, dir, step }) {
       const o = present().objects.find((x) => x.id === id && x.type === "shooting-position");
+      if (o && isLocked(present(), o)) return;                 // a locked position stays put
       const to = o && stepFrom(o.position, o.rotation, dir, Number.isFinite(step) ? step : undefined);
       if (to) edit(updateObject(present(), id, { position: clampToBay(to, present().bay) }));
     },
     move({ id, position }) {
       const o = present().objects.find((x) => x.id === id);
-      if (o) edit(updateObject(present(), id, { position: landing(present(), o, position) }));
+      if (o && !isLocked(present(), o)) edit(updateObject(present(), id, { position: landing(present(), o, position) }));
     },
     dragStart({ ids }) { state.drag = { base: state.history, ids: unlocked(ids) }; },      // locked props stay put
     // axis "x" or "z" (a move arrow): the move goes along that axis only; snapping can't shift the other.
@@ -245,6 +249,8 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
     // fine (Shift on the rotate ring): the exact angle, unsnapped.
     setRotation({ id, value, fine = false }) {
       if (id === START_ID) { if (present().start) edit(startAt(present(), { facing: turn(snapAngle(Number(value) || 0, fine ? 0 : present().settings.angleSnap)) })); return; }
+      const o = present().objects.find((x) => x.id === id);
+      if (!o || isLocked(present(), o)) return;                // a locked prop keeps its turn (as with rotate)
       edit(updateObject(present(), id, { rotation: snapAngle(Number(value) || 0, fine ? 0 : present().settings.angleSnap) })); },
     setParams({ id, params }) {
       const o = present().objects.find((x) => x.id === id);
@@ -334,7 +340,7 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
       edit(gids.reduce((s, g) => ungroup(s, g), present()));
     },
     moveToGroup({ ids = state.selection, group }) { if (objIds(ids).length) edit(moveToGroup(present(), objIds(ids), group)); },
-    updateGroup({ id, patch }) { edit(updateGroup(present(), id, patch)); },
+    updateGroup({ id, patch }) { if ((present().groups ?? []).some((g) => g.id === id)) edit(updateGroup(present(), id, patch)); },
     copy({ ids = state.selection }) { const c = copyObjects(present(), objIds(ids)); if (c.length) state.clipboard = c; },
     cut({ ids = state.selection }) {
       const go = unlocked(objIds(ids));

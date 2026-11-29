@@ -9,6 +9,12 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
   *Wind strength* slider, with the wind direction, slants the rain and snow and sways the plants.
   Both fall while Play is on, with fewer drops on an iPad. Saved with the stage like the other
   look settings.
+- Fix: a stage opened from a view link is never saved as a project, even after changing its look
+  or the grid, closing the page or leaving the view; the grid can't be switched in a view.
+- Fix: a locked prop can't be turned from the inspector's rotation field, and a locked shooting
+  position can't be moved with the Shooter's eye arrows or a move.
+- Fix: actions that change nothing (an edit of a prop that is gone, an empty group change) no
+  longer leave an empty undo step.
 - Three more paper target layouts, after photos of real stages: two with the lower one in front
   over two thirds of the upper; the same with a no-shoot between them (a white strip shows above
   the front card); and three stacked, each lower one in front of the one above.

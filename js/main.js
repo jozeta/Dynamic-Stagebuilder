@@ -868,6 +868,7 @@ async function openView(stage) {
 document.getElementById("inspector")?.append(h("p", { class: "lg-muted hint-text view-only-note", text: "Read-only view: tap props to see them. Save a copy (in the left panel) to change anything." }));
 async function leaveView({ open = true } = {}) {
   if (!viewLink) return;
+  autosave.markSaved(editor.stage());        // the viewed stage (and any look change on it) is never saved
   viewLink = null;
   editor.setReadOnly(false);
   document.body.classList.remove("is-viewing");
@@ -896,7 +897,7 @@ async function openSharedLink() {
   try { store = await openStore({ beforeClose: () => autosave?.flush() }); } catch (err) { console.warn(err); store = memoryStore(); }
   mine = createSurroundings({ store: store.surroundings, onChange: () => { surroundingsVersion++; render(editor.state); } });
   try { await mine.load(); surroundingsVersion++; } catch (err) { console.warn(err); }
-  autosave = createAutosave({ store, getStage: () => editor.stage(), onStatus: onSaveStatus });
+  autosave = createAutosave({ store, getStage: () => editor.stage(), onStatus: onSaveStatus, skip: () => Boolean(viewLink) });
   autosave.markSaved(editor.stage());   // the example stage on screen is not a project until chosen below
   const all = sortProjects(await store.list());
   const last = recall();

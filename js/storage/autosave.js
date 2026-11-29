@@ -3,7 +3,8 @@
 // it back).
 import { projectRecord } from "./projects.js";
 
-export function createAutosave({ store, getStage, delay = 600, now = () => Date.now(), onStatus = () => {} }) {
+// skip(): true while nothing may be written (a read-only view link is on screen).
+export function createAutosave({ store, getStage, delay = 600, now = () => Date.now(), onStatus = () => {}, skip = () => false }) {
   let saved = null;
   let timer = 0;
   let exportedAt = null;
@@ -12,7 +13,7 @@ export function createAutosave({ store, getStage, delay = 600, now = () => Date.
     clearTimeout(timer);
     timer = 0;
     const stage = getStage();
-    if (stage === saved) return;
+    if (stage === saved || skip()) return;
     try {
       await store.put(projectRecord(stage, { now: now(), exportedAt }));
       saved = stage;
@@ -25,7 +26,7 @@ export function createAutosave({ store, getStage, delay = 600, now = () => Date.
   return {
     flush,
     schedule() {
-      if (getStage() === saved) return;
+      if (getStage() === saved || skip()) return;
       onStatus("saving");
       clearTimeout(timer);
       timer = setTimeout(flush, delay);
