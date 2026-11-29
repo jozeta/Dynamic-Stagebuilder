@@ -4,6 +4,15 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 ## Unreleased
 
+## 0.14.1 (2026-11-29)
+
+- Targets: the Classic IPSC Target (45 × 57 cm) and the Mini Target (30 × 37.5 cm) now follow
+  the official IPSC diagrams: an even octagon with 15 cm flats top and bottom, and the A and C
+  zones at their measured places. The Mini Target has its own drawing instead of a scaled copy.
+- Poppers follow the IPSC diagram: the body widens from the foot to the head (15 to 20 cm on the
+  IPSC popper), and the Mini popper is 56 cm tall (was 57), in the inspector's choice too.
+- The Help drawings of the target and its hard cover use the same official outline as the cards.
+
 ## 0.14.0 (2026-11-29)
 
 - Weather out of doors: *Settings → Environment → Weather* adds rain (slanting streaks, a darker,

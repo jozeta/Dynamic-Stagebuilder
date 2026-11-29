@@ -2,7 +2,7 @@
 // snap, mirror) are drawn into `stageRoot`, the left panel's stage view.
 // Fields commit on change (Enter or leaving the field); every change goes through the editor.
 import { h, icon } from "./dom.js";
-import { getProp, propName } from "../model/props.js";
+import { getProp, propName, popperKindLabel } from "../model/props.js";
 import { labelPrefix } from "../model/numbering.js";
 import { LAYOUTS, CARD_KINDS, CARD_PARAMS, FLIP_PARAMS, layoutOf, cardKinds, arrayIssues } from "../model/arrays.js";
 import { canBeActivated, isActivator, activatorsFor, activatorOf, activationLinks, describe } from "../model/activation.js";
@@ -22,7 +22,7 @@ const PARAM_LABELS = {
 };
 // A standard size in a choice (plates): Ø 20 cm, 15 × 15 cm.
 const sizeLabel = (type, v) => { const c = Math.round(v * 100); return type === "plate-round" ? `Ø ${c} cm` : `${c} × ${c} cm`; };
-const OPTION_LABELS = { ipsc: "IPSC popper (85 cm)", mini: "Mini popper (57 cm)", square: "Square", round: "Round", classic: "Classic (octagon)", head: "With head", orange: "Orange", black: "Black", blue: "Blue", wood: "Wood", white: "White", yellow: "Yellow", red: "Red",
+const OPTION_LABELS = { ipsc: popperKindLabel("ipsc"), mini: popperKindLabel("mini"), square: "Square", round: "Round", classic: "Classic (octagon)", head: "With head", orange: "Orange", black: "Black", blue: "Blue", wood: "Wood", white: "White", yellow: "Yellow", red: "Red",
   green: "Green", grey: "Grey", auto: "Same as the ground", sand: "Sand", "light-sand": "Light sand", "dark-sand": "Dark sand", "red-dirt": "Red dirt", gravel: "Gravel", mixed: "Grass and bushes", grass: "Grass only", rust: "Rusty", concrete: "Concrete", brick: "Brick", metal: "Metal", "20ft": "20 ft", "40ft": "40 ft", left: "Left", right: "Right", away: "Away from the shooter", toward: "Toward the shooter", closed: "Closed", open: "Open", none: "Nothing", pistol: "Pistol", "pistol-mags": "Pistol and magazines", case: "Gun case (closed)", standing: "Standing", crouching: "Crouching", kneeling: "Kneeling", sitting: "Sitting", prone: "Prone", sedan: "Saloon", hatchback: "Hatchback", pickup: "Pickup", van: "Van",
 };
 // Furniture options, named by parameter (a sofa's "2" is two seats, a dining set's "2" two chairs).

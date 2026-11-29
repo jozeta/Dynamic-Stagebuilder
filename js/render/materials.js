@@ -2,7 +2,7 @@
 // painted on canvases in code (no downloads): square wire mesh, pine, plywood, cardboard. In Node
 // (tests) there is no canvas, so plain colours are used.
 import * as THREE from "three";
-import { STYLES, cardFaceMapping } from "./builders/target-shape.js";
+import { shapeFor, cardFaceMapping } from "./builders/target-shape.js";
 import { PAPER_SIZES, CAR_MODELS } from "../model/props.js";
 import { brickwork, castConcrete, claddingBoards, steelCladding, barrierConcrete, containerSide, containerDoors, chainLinkMesh, galvanised, targetPaint, standSteel, blockwork, plasterRender, doorLeaf, frameTimber, windowAlu } from "./weathered.js";
 
@@ -419,8 +419,8 @@ function coneTexture() {
 // The printed face of a cardboard target: corrugated tan board (or off-white for no-shoots) with
 // darker dotted scoring-zone outlines and their letters, for the given style (classic / head).
 // Extrude cap UVs are in metres, so the texture is placed with repeat/offset over the card size.
-function cardTexture({ base, line, fibres }, style, size) {
-  const { grid, outline, zones, letters } = STYLES[style];
+function cardTexture({ base, line, fibres }, style, size, mini) {
+  const { grid, outline, zones, letters } = shapeFor(style, mini);
   const W = 512, H = Math.round((W * grid.h) / grid.w);
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
@@ -450,7 +450,7 @@ function cardTexture({ base, line, fibres }, style, size) {
 
 const CARD_INK = { base: "#d0a16a", line: "#7d5430", fibres: 0.05 };
 const NOSHOOT_INK = { base: "#ece8de", line: "#8f8a80", fibres: 0.03 };
-const card = (ink, style, size) => () => std({ roughness: 0.95, ...(hasDom ? { map: cardTexture(ink, style, PAPER_SIZES[style][size]) } : { color: ink.base }) });
+const card = (ink, style, size) => () => std({ roughness: 0.95, ...(hasDom ? { map: cardTexture(ink, style, PAPER_SIZES[style][size], size === "mini") } : { color: ink.base }) });
 
 function steelSheet() {
   return canvasTexture(256, (g, s, r) => {

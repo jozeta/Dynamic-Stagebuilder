@@ -3,6 +3,9 @@
 // by CSS classes on the Låda Glass tokens so they follow the dark and light themes.
 import { h, icon } from "./dom.js";
 import { HELP_TOPICS, SHORTCUTS } from "../model/help-content.js";
+import { shapeFor, lowerPart } from "../render/builders/target-shape.js";
+
+const CLASSIC = shapeFor("classic", false);
 
 const NS = "http://www.w3.org/2000/svg";
 function s(tag, attrs = {}, kids = []) {
@@ -13,19 +16,14 @@ function s(tag, attrs = {}, kids = []) {
 }
 const text = (x, y, t, cls = "hi-ink", size = 11, anchor = "middle") => s("text", { x, y, class: cls, "font-size": size, "text-anchor": anchor }, [t]);
 
+// The classic outline (the cards' own drawing), w wide, at (x, y) = bottom centre, as SVG points.
+const points = (pts, x, y, w) => { const k = w / CLASSIC.grid.w; return pts.map(([a, b]) => `${x + a * k},${y - b * k}`).join(" "); };
+
 // The lower third of the classic outline (painted hard cover), same placement as target().
-function lowerCover(x, y, w) {
-  const k = w / 45;
-  const p = [[-11.5, 0], [11.5, 0], [22.5, 10], [22.5, 19], [-22.5, 19], [-22.5, 10]].map(([a, b]) => `${x + a * k},${y - b * k}`).join(" ");
-  return s("polygon", { points: p, class: "hi-cover" });
-}
+const lowerCover = (x, y, w) => s("polygon", { points: points(lowerPart(CLASSIC.outline, CLASSIC.grid.h / 3), x, y, w), class: "hi-cover" });
 
 // An IPSC classic target outline, w wide, at (x, y) = bottom centre.
-function target(x, y, w, cls = "hi-paper") {
-  const k = w / 45;
-  const p = [[-11.5, 0], [11.5, 0], [22.5, 10], [22.5, 38], [7.5, 57], [-7.5, 57], [-22.5, 38], [-22.5, 10]].map(([a, b]) => `${x + a * k},${y - b * k}`).join(" ");
-  return s("polygon", { points: p, class: cls });
-}
+const target = (x, y, w, cls = "hi-paper") => s("polygon", { points: points(CLASSIC.outline, x, y, w), class: cls });
 const ground = () => s("rect", { x: 10, y: 20, width: 300, height: 120, rx: 10, class: "hi-ground" });
 const grid = () => s("g", { class: "hi-grid" }, [...Array(11)].map((_, i) => s("line", { x1: 20 + i * 28, y1: 26, x2: 20 + i * 28, y2: 134 }))
   .concat([...Array(5)].map((_, i) => s("line", { x1: 16, y1: 30 + i * 26, x2: 304, y2: 30 + i * 26 }))));

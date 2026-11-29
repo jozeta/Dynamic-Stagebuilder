@@ -9,7 +9,7 @@ import { paperSize, TARGET_STICK, STAND } from "../../model/props.js";
 import { arrayCards, arrayExtent, arrayStands, layerZ } from "../../model/arrays.js";
 import { getMaterial } from "../materials.js";
 import { box, group } from "./parts.js";
-import { STYLES } from "./target-shape.js";
+import { shapeFor } from "./target-shape.js";
 
 const CARD = 0.006;
 const STICK_X = 0.11;                              // the sticks stand ± this far from the stand's centre
@@ -65,7 +65,7 @@ function stand(g, x, z) {
 export function paperCard(obj, kind = "target") {
   const mini = obj.type === "paper-mini";
   const style = obj.params.style === "head" ? "head" : "classic";
-  const shape = STYLES[style], size = paperSize(obj);
+  const shape = shapeFor(style, mini), size = paperSize(obj);
   const outline = shape.outline.map(([x, y]) => [x * (size.w / shape.grid.w), y * (size.h / shape.grid.h)]);
   const geo = new THREE.ExtrudeGeometry(shapeOf(outline), { depth: CARD, bevelEnabled: false });
   const card = new THREE.Mesh(geo, [getMaterial(`${kind === "noshoot" ? "noshoot" : "card"}-${style}-${mini ? "mini" : "ipsc"}`), getMaterial("card-edge")]);
@@ -78,7 +78,7 @@ export function paperCard(obj, kind = "target") {
 export function buildPaper(obj) {
   const mini = obj.type === "paper-mini";
   const style = obj.params.style === "head" ? "head" : "classic";
-  const shape = STYLES[style];
+  const shape = shapeFor(style, mini);
   const size = paperSize(obj);
   const outline = shape.outline.map(([x, y]) => [x * (size.w / shape.grid.w), y * (size.h / shape.grid.h)]);
   const mount = obj.params.mountHeight;

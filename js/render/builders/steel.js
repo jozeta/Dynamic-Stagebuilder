@@ -12,17 +12,22 @@ const PLATE = 0.012;   // steel thickness
 const BASE = 0.02;     // popper base plate thickness
 const POST = 0.05;
 
-function popperShape(w, h) {
-  // Head radius w/2 at the top, body tapering from 0.5 w at the bottom to 0.33 w at the neck.
-  const r = w / 2;
-  const neckY = h - 2 * r + r * 0.25;
+/**
+ * A popper's face (origin at its foot, centre): a head of radius w/2 at the top and a body that
+ * widens from w/2 at the foot to 2w/3 where it meets the head (IPSC: 15 cm to 20 cm, 30 cm head).
+ * `inset` draws it that much smaller all round, for an extrusion whose bevel adds it back.
+ */
+export function popperShape(w, h, inset = 0) {
+  const r = w / 2 - inset, cy = h - w / 2;
+  const foot = w / 4 - inset, neck = w / 3 - inset;
+  const dy = Math.sqrt(r * r - neck * neck);       // how far below the head's centre the body meets it
+  const a = Math.atan2(dy, neck);
   const s = new THREE.Shape();
-  s.moveTo(-w * 0.25, 0);
-  s.lineTo(w * 0.25, 0);
-  s.lineTo(w * 0.165, neckY);
-  s.absarc(0, h - r, r, -Math.PI / 2 + 0.6, Math.PI * 1.5 - 0.6, false);
-  s.lineTo(-w * 0.165, neckY);
-  s.closePath();
+  s.moveTo(-foot, inset);
+  s.lineTo(foot, inset);
+  s.lineTo(neck, cy - dy);
+  s.absarc(0, cy, r, -a, Math.PI + a, false);
+  s.lineTo(-foot, inset);
   return s;
 }
 
@@ -38,9 +43,9 @@ export function buildPopper(obj) {
   g.add(box(s.w * 0.3, 0.12, 0.03, "steel-dark", 0, bh + BASE + 0.06, s.d * 0.3));
   // A chunky popper with rounded (bevelled) edges, like painted steel seen on the range.
   const BEVEL = 0.01, THICK = 0.016;
-  const geo = new THREE.ExtrudeGeometry(popperShape(s.w - 2 * BEVEL, s.h - BASE - 2 * BEVEL),
+  const geo = new THREE.ExtrudeGeometry(popperShape(s.w, s.h - BASE, BEVEL),
     { depth: THICK, bevelEnabled: true, bevelThickness: BEVEL, bevelSize: BEVEL, bevelSegments: 3, curveSegments: 28 });
-  geo.translate(0, BEVEL, -THICK / 2);
+  geo.translate(0, 0, -THICK / 2);
   steelFaceUV(geo);                                // the face shows the worn paint once, edges the chipped border
   const body = new THREE.Mesh(geo, getMaterial(`steel-${obj.params.paint || "yellow"}`));
   body.castShadow = true;

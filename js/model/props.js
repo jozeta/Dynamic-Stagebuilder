@@ -1,9 +1,9 @@
 // The v1 prop catalogue: every prop's type, category, scoring kind and parameters, and its overall
 // real-world size in metres. Pure data: no DOM, no Three.js.
 //
-// Target outlines: IPSC Target ≈ 46 × 58 cm and Mini Target ≈ 2/3 of that (Appendix B2/B3 drawings);
-// IPSC Popper 85 cm tall with a 30 cm head, Mini Popper 2/3 of that (Appendix C2); plates 15–30 cm
-// (Appendix C3a). The appendix drawings are images, so these are the commonly published sizes.
+// Target outlines: IPSC Target 45 × 57 cm and Mini Target 30 × 37.5 cm; IPSC Popper 85 cm tall with a
+// 30 cm head, Mini Popper 56 cm with a 20 cm head (the official diagrams at ipsc.org, Rules →
+// Diagrams); plates 15–30 cm (Appendix C3a).
 import { bermSize } from "./berm.js";
 
 import { PAPER_SIZES, TARGET_STYLES, LAYOUTS, LAYOUT_ALIASES, CARD_KINDS, CARD_PARAMS, FLIP_PARAMS, fromPresentation, paperSize, arrayExtent } from "./arrays.js";
@@ -15,7 +15,7 @@ export const TARGET_SIZES = Object.freeze({
   ipsc: PAPER_SIZES.classic.ipsc,
   mini: PAPER_SIZES.classic.mini,
   popper: Object.freeze({ w: 0.30, h: 0.85, d: 0.30 }),
-  miniPopper: Object.freeze({ w: 0.20, h: 0.57, d: 0.25 }),
+  miniPopper: Object.freeze({ w: 0.20, h: 0.56, d: 0.25 }),
 });
 
 export const STICK = 0.045;        // wall frame section (m): 45 mm pine slats, as on DIY range walls
@@ -164,6 +164,9 @@ export function propName(obj) {
   if (obj.type === "popper") return obj.params?.kind === "mini" ? "Mini popper" : "IPSC popper";
   return getProp(obj.type).name;
 }
+/** The popper choice's label, with the height it is built at: "Mini popper (56 cm)". */
+export const popperKindLabel = (kind) => `${kind === "mini" ? "Mini popper" : "IPSC popper"} (${Math.round(popperSize({ kind }).h * 100)} cm)`;
+
 /** A popper's size { w, h, d } from its kind ("ipsc" or "mini"). */
 export const popperSize = (params = {}) => (params.kind === "mini" ? TARGET_SIZES.miniPopper : TARGET_SIZES.popper);
 export function upgradeProp(type, params = {}) {
