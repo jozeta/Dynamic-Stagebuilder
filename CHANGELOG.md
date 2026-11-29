@@ -4,6 +4,14 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 ## Unreleased
 
+## 0.15.0 (2026-11-29)
+
+- See-through props: with something selected, any prop standing between the camera and it (a
+  wall, another target, a berm) turns see-through while it is in the way, so panning or orbiting
+  round the selection never loses it. It turns solid again once out of the way or when nothing is
+  selected. A click goes through a see-through prop to what is behind it. Shooter's eye, a walk
+  and the printed 3D view always show every prop solid, so sight lines are checked as they are.
+
 ## 0.14.1 (2026-11-29)
 
 - Targets: the Classic IPSC Target (45 × 57 cm) and the Mini Target (30 × 37.5 cm) now follow

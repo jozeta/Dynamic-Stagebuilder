@@ -37,7 +37,7 @@ npm run lint        # ESLint, including the unsafe-DOM rule
   posed man at the start, route = the run's route, walk motion and look, planner = suggested
   positions from sight lines (library stages), camera-view = validated remembered view)
 - `js/render/`: Three.js (engine, stage-view, builders/, environments/, camera, labels, picking, ground,
-  figure-fade = figures fade as the camera comes close)
+  figure-fade = figures fade as the camera comes close, see-through = props in front of the selection turn see-through)
 - `js/ui/`: Låda Glass panels (toolbar, library, inspector, stats, settings with Environment/View/Props tabs,
   projects in the left panel, layers = the On stage list, context-menu = the right-click menu; the side
   panels dock with Låda Glass's `LadaGlass.dock` (main.js), prefs = per-browser preferences, help,
@@ -111,7 +111,7 @@ versioned with the app.
   sanitizer, never `innerHTML`; no `eval`; no third-party requests (self-host libraries in `vendor/`).
 - Keep CI (`.github/workflows/ci.yml`) green; record user-visible changes under "Unreleased" in
   `CHANGELOG.md`.
-- Version 0.14.1 (in `package.json`). Show it in the app (an About page, `--version` or a footer, read
+- Version 0.15.0 (in `package.json`). Show it in the app (an About page, `--version` or a footer, read
   from that file). Bump it on every push that changes the app (patch: fixes, minor: features, major:
   breaking changes), and in the same commit move "Unreleased" under the new version and update the
   README's version and "What's new".

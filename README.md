@@ -4,7 +4,7 @@ A browser-based 3D stage builder for IPSC practical shooting. Lay out a stage at
 it from any angle, and print a Written Stage Briefing with a stage map for range officers and
 competitors.
 
-**Version:** 0.14.1 · **Try it:** [jozeta.github.io/Dynamic-Stagebuilder](https://jozeta.github.io/Dynamic-Stagebuilder/)
+**Version:** 0.15.0 · **Try it:** [jozeta.github.io/Dynamic-Stagebuilder](https://jozeta.github.io/Dynamic-Stagebuilder/)
 (runs in the browser; nothing to install, nothing leaves your device) · Started 2026-11-18 (see the
 [v1 design](docs/superpowers/specs/2026-11-18-stage-builder-v1-design.md)).
 
@@ -103,7 +103,8 @@ training, and want a clear briefing sheet without drawing the map by hand.
   eye walks it at a chosen speed, looking the way the shooter moves, or jumps between positions.
 - **Cameras:** orbit, pan, zoom, Top, Isometric, Front and Shooter's eye, and a view pad of
   arrow buttons (*Look* round, *Fwd/Back*, *Up/Down*); the view is remembered
-  per project, so a reload opens where you left off. Figures fade out as the camera comes close.
+  per project, so a reload opens where you left off. Figures fade out as the camera comes close,
+  and with something selected, any prop between the camera and it turns see-through.
 - **Matches** of one or more stages, numbered in order, with the match name in every briefing and
   one print for the whole match.
 - **Projects** saved in the browser automatically, with JSON export and import, **Back up
@@ -122,6 +123,11 @@ Computers (mouse and keyboard first) and iPads (touch; every action also has a b
 not supported: below 768 px wide the app asks you to use a larger screen. English only.
 
 ## What's new
+
+### 0.15.0 (2026-11-29)
+
+- **See-through props:** with something selected, a prop between the camera and it turns
+  see-through while it is in the way, so orbiting round the selection never hides it.
 
 ### 0.14.1 (2026-11-29)
 

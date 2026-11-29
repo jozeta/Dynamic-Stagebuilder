@@ -48,6 +48,7 @@ import { createProjects } from "./ui/projects.js";
 import { createHelp } from "./ui/help.js";
 import { createAnimator } from "./render/animate.js";
 import { fadeFigures } from "./render/figure-fade.js";
+import { createSeeThrough } from "./render/see-through.js";
 import { createSurroundings } from "./ui/surroundings.js";
 import { takeBuildingPieces } from "./model/surroundings.js";
 import { libraryStage, STAGE_LIBRARY } from "./model/stage-library.js";
@@ -155,6 +156,11 @@ engine.onRender(() => {
   if ((drifting || falling) && playing) engine.requestRender();
 });
 engine.onRender(() => fadeFigures(engine.groups.stage, engine.camera));   // figures fade as the camera comes close
+// Props between the camera and the selection turn see-through, so panning round never hides it.
+// Lines and the route are left alone; in Shooter's eye or on a walk nothing is (that view is for
+// checking what the shooter can see).
+const seeThrough = createSeeThrough(engine.groups.stage, (id) => view.objectFor(id), { skip: (id) => id === "route" || editor.stage().lines.some((l) => l.id === id) });
+engine.onRender(() => { if (viewingList.length) seeThrough.clear(); else seeThrough.update(engine.camera, editor.state.selection); });
 
 // Selecting something new brings its settings into view: the inspector unfolds.
 let shownSelection = [];
@@ -169,6 +175,7 @@ function revealInspector(selection) {
 function render(state) {
   const stage = state.history.present;
   revealInspector(state.selection);
+  seeThrough.clear();                       // looked at afresh: props may have moved or been rebuilt
   view.sync(stage);
   animator.sync(stage);
   playButton?.update();
@@ -277,6 +284,7 @@ function snapshot() {
   const view = rig.getView();                 // position, target and lens (Shooter's eye has its own)
   const helperWas = engine.groups.helper.visible;
   engine.groups.helper.visible = false;
+  seeThrough.clear();                          // the printed picture shows every prop solid
   rig.preset("iso", editor.stage());
   rig.frameAll(editor.stage());
   // Render about 2000 px wide whatever the screen, so the printed view is sharp on A4.
@@ -348,7 +356,7 @@ let picking = null;
 let briefing = null;
 let settings = null;
 const editor = createEditor({ stage: demoStage(), onChange: (state) => { render(state); scheduleSave(); } });
-picking = attachPicking({ engine, stageView: view, editor, cameraRig: rig, canvas });
+picking = attachPicking({ engine, stageView: view, editor, cameraRig: rig, canvas, seeThrough: (o) => seeThrough.isFaded(o) });
 
 // --- Saved projects: autosave 600 ms after the last change, and when the page is hidden. ---
 const LAST = "dsb:last";
@@ -829,6 +837,7 @@ settings = createSettings({
   onRunLook: (part, patch) => {
     runLook = saveRunLook(withRunPart(runLook, part, patch));
     setRunLook(runLook);
+    seeThrough.clear();                     // see-through copies pick up the new colours
     applyVisibility();
   },
 });

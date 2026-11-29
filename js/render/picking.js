@@ -23,7 +23,7 @@ import { moveOf, alignGuides } from "../model/move-guide.js";
 
 const TAP_PX = 6;
 
-export function attachPicking({ engine, stageView, editor, cameraRig, canvas, onHover = () => {} }) {
+export function attachPicking({ engine, stageView, editor, cameraRig, canvas, onHover = () => {}, seeThrough = () => false }) {
   const { camera } = engine;
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -148,7 +148,7 @@ export function attachPicking({ engine, stageView, editor, cameraRig, canvas, on
     setPointer(e);
     const hits = raycaster.intersectObject(engine.groups.stage, true);
     for (const h of hits) {
-      if (!shown(h.object)) continue;
+      if (!shown(h.object) || seeThrough(h.object)) continue;      // through a see-through prop to what's behind
       const id = stageView.idFor(h.object);
       if (!id || id === "route") continue;
       const o = editor.stage().objects.find((x) => x.id === id);
