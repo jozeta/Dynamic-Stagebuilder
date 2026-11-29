@@ -93,8 +93,9 @@ training, and want a clear briefing sheet without drawing the map by hand.
   Switching never moves anything on the stage; a warning asks first if your surroundings settings
   would be lost.
 - **Environment settings:** time of day (the sun moves and warms toward evening), sunlight,
-  ambient light, shadows and their softness, haze, exposure and drifting clouds (amount, speed,
-  wind), saved with the stage.
+  ambient light, shadows and their softness, haze, exposure, drifting clouds (amount, speed) and
+  weather: rain or snow (how much; rain wets the ground, snow covers it) and wind (strength and
+  direction; it slants the rain and snow and sways the plants), saved with the stage.
 - **The shooter's run:** numbered shooting positions with a stance (standing, crouching,
   kneeling, sitting, prone), facing and look angle, each shown as a detailed see-through grey man
   holding a pistol; the shooter at the start is posed as the briefing's start position says
@@ -318,7 +319,10 @@ Stage settings are in the left panel's *Projects* tab while a stage is open (its
 | Exposure | *Settings*: 0.5–1.6 | 1.00 |
 | Clouds | *Settings → Environment* (Outdoor): 0 % (clear) – 100 % | 45 % |
 | Cloud speed | *Settings → Environment* (Outdoor): 0 (still) – 300 %; 100 % ≈ 8 m/s; they move only with Play on | 50 % |
-| Wind direction | *Settings → Environment* (Outdoor): which way the clouds drift, 0° = toward down range, 90° = toward +x | 70° |
+| Weather | *Settings → Environment* (out of doors): None, Rain or Snow; it falls while Play is on | None |
+| Rain or snow | *Settings → Environment*: how much falls, 0–100 %; also how wet or white the ground gets | 60 % |
+| Wind strength | *Settings → Environment* (out of doors): 0 (still) – 100 %; slants the rain and snow, sways the plants | 30 % |
+| Wind direction | *Settings → Environment* (out of doors): which way the wind blows the clouds, rain and snow, 0° = toward down range, 90° = toward +x | 70° |
 | Hidden props | *Settings → Props*: groups and single props the props panel leaves out (per browser) | None |
 | Panel places | Drag a panel's tab (or a lone panel's grip ⋮⋮) onto a side for a frame of its own, or onto another frame to add it as a tab; or click the grip for *Move to…* (per browser) | Projects, Props and On stage as tabs on the left (320 px wide); Inspector and Settings on the right (under the view on a narrow screen) |
 | Folded panels | The arrow beside the grip (per browser) | Both open |

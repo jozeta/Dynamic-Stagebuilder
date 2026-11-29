@@ -4,6 +4,11 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 ## Unreleased
 
+- Weather out of doors: *Settings → Environment → Weather* adds rain (slanting streaks, a darker,
+  wetter ground) or snow (drifting flakes, a white cover on the ground), with how much falls. A new
+  *Wind strength* slider, with the wind direction, slants the rain and snow and sways the plants.
+  Both fall while Play is on, with fewer drops on an iPad. Saved with the stage like the other
+  look settings.
 - Three more paper target layouts, after photos of real stages: two with the lower one in front
   over two thirds of the upper; the same with a no-shoot between them (a white strip shows above
   the front card); and three stacked, each lower one in front of the one above.

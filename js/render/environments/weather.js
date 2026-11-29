@@ -30,8 +30,8 @@ function groundShader(material) {
       .replace("#include <map_fragment>", `#include <map_fragment>
         diffuseColor.rgb *= 1.0 - 0.38 * uWet;                                    // wet: darker
         float wxLum = dot(diffuseColor.rgb, vec3(0.333));
-        float wxSnow = clamp(uSnow * 1.35 - (0.45 - wxLum) * 0.7, 0.0, 1.0);    // snow lies first on the lighter grains
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.95), wxSnow);`)
+        float wxSnow = clamp(uSnow * 1.7 - (0.45 - wxLum) * 0.5, 0.0, 1.0);    // snow lies first on the lighter grains
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.97, 0.98, 1.0), wxSnow);`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.2, uWet * 0.8);
         roughnessFactor = mix(roughnessFactor, 0.85, uSnow);`);
@@ -79,7 +79,7 @@ export function createWeather(bay, env) {
   rain.name = "weather-rain"; rain.frustumCulled = false;
   const snowGeo = new THREE.BufferGeometry();
   snowGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(max.snow * 3), 3));
-  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, transparent: true, opacity: 0.9, depthWrite: false }));
+  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.95, depthWrite: false }));
   snow.name = "weather-snow"; snow.frustumCulled = false;
   group.add(rain, snow);
 
