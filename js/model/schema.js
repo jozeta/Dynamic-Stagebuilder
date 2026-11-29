@@ -171,6 +171,8 @@ export function validateStage(json) {
   const briefing = {};
   for (const k of BRIEFING_TEXT) briefing[k] = str(b[k] ?? "", `briefing.${k}`, LIMITS.text);
   briefing.stageNumber = num(b.stageNumber ?? 1, "briefing.stageNumber", 0, 999);
+  // A fixed drill's round count (the library's drills); left out, the rounds are counted from the stage.
+  if (b.rounds !== undefined) briefing.rounds = num(b.rounds, "briefing.rounds", 1, 999);
 
   let camera = null;
   if (json.camera !== null && json.camera !== undefined) {

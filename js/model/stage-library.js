@@ -30,7 +30,7 @@ export const libraryFolders = (stages = STAGE_LIBRARY) =>
 /** A new stage (new id, fresh copies of everything) built from a library entry. */
 export function libraryStage(spec) {
   let s = createStage({ name: spec.name, width: spec.bay?.width ?? 20, depth: spec.bay?.depth ?? 30 });
-  s = { ...s, briefing: { ...s.briefing, ...(spec.briefing || {}), stageType: "" } };
+  s = { ...s, briefing: { ...s.briefing, ...(spec.briefing || {}), stageType: "", ...(spec.rounds ? { rounds: spec.rounds } : {}) } };
   for (const o of spec.objects) s = addObject(s, o.type, o.position, o.rotation ?? 0, o.params ?? {}).stage;
   for (const l of spec.lines || []) s = addLine(s, l.type, l.points, l.closed ?? l.type === "shooting-area").stage;
   if (spec.start) s = setStart(s, spec.start.position, spec.start.facing ?? 0);
@@ -60,8 +60,9 @@ export function libraryInfo(spec) {
   const fixed = spec.fixed === true || spec.category === "drill";
   const L = SCORING.courseLimits;
   const course = min <= L.Short ? "Short" : min <= L.Medium ? "Medium" : "Long";
-  const courseText = fixed ? `${course} course length (${{ Short: `up to ${L.Short}`, Medium: `${L.Short + 1} to ${L.Medium}`, Long: `${L.Medium + 1} to ${L.Long}` }[course]} rounds)`
-    : `${course} course (${{ Short: `up to ${L.Short}`, Medium: `${L.Short + 1} to ${L.Medium}`, Long: `${L.Medium + 1} to ${L.Long}` }[course]} rounds)`;
+  const range = { Short: `up to ${L.Short}`, Medium: `${L.Short + 1} to ${L.Medium}`, Long: `${L.Medium + 1} to ${L.Long}` }[course];
+  const courseText = min > L.Long ? `more than a Long course allows (over ${L.Long} rounds)`
+    : fixed ? `${course} course length (${range} rounds)` : `${course} course (${range} rounds)`;
   const info = { minShots: min, maxShots: fixed ? min : null, course, courseText,
     shotsText: fixed ? `Shots: ${min} (fixed by the procedure)` : `Shots: ${min} minimum, no maximum (Comstock: make-up shots allowed)` };
   infoCache.set(spec.id, info);
