@@ -4,7 +4,7 @@ A browser-based 3D stage builder for IPSC practical shooting. Lay out a stage at
 it from any angle, and print a Written Stage Briefing with a stage map for range officers and
 competitors.
 
-**Version:** 0.13.0 · **Try it:** [jozeta.github.io/Dynamic-Stagebuilder](https://jozeta.github.io/Dynamic-Stagebuilder/)
+**Version:** 0.14.0 · **Try it:** [jozeta.github.io/Dynamic-Stagebuilder](https://jozeta.github.io/Dynamic-Stagebuilder/)
 (runs in the browser; nothing to install, nothing leaves your device) · Started 2026-11-18 (see the
 [v1 design](docs/superpowers/specs/2026-11-18-stage-builder-v1-design.md)).
 
@@ -122,6 +122,22 @@ Computers (mouse and keyboard first) and iPads (touch; every action also has a b
 not supported: below 768 px wide the app asks you to use a larger screen. English only.
 
 ## What's new
+
+### 0.14.0 (2026-11-29)
+
+- **Weather out of doors:** rain (slanting streaks and a wet ground) or snow (drifting flakes and a
+  white ground), with how much falls, and a *Wind strength* that slants them and sways the plants.
+  It moves while Play is on.
+- **Three more paper target layouts** after real stages: the lower card in front over two thirds,
+  the same with a no-shoot between, and three stacked, each lower one in front.
+- **Upside-down cards:** every card has an *Upside down* switch in the inspector.
+- **Targets:** the A, C and D letters read the right way round, and the classic outline follows
+  photos of real cards.
+- **Fixes:** view links are never saved as projects, locked props can't be turned or stepped,
+  library drills print their real round count, backup restores are all or nothing, and printing
+  from Shooter's eye keeps its lens.
+
+See [CHANGELOG.md](CHANGELOG.md) for everything.
 
 ### 0.13.0 (2026-11-23)
 

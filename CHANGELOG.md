@@ -4,6 +4,8 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 ## Unreleased
 
+## 0.14.0 (2026-11-29)
+
 - Weather out of doors: *Settings → Environment → Weather* adds rain (slanting streaks, a darker,
   wetter ground) or snow (drifting flakes, a white cover on the ground), with how much falls. A new
   *Wind strength* slider, with the wind direction, slants the rain and snow and sways the plants.
