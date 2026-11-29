@@ -4,6 +4,16 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 ## Unreleased
 
+- Three more paper target layouts, after photos of real stages: two with the lower one in front
+  over two thirds of the upper; the same with a no-shoot between them (a white strip shows above
+  the front card); and three stacked, each lower one in front of the one above.
+- Every card of a paper target has an *Upside down* switch in the inspector: the card is turned
+  half round (its A zone and head box at the bottom), covering the same place. Picking another
+  layout starts every card the right way up.
+- Fix: the letters A, C and D printed on the cards were mirrored; they now read the right way round.
+- The classic IPSC target's outline follows photos of real cards: a narrower bottom edge with a
+  longer bevel and a longer top bevel (still 45 × 57 cm; to be refined with measured sizes).
+
 ## 0.13.0 (2026-11-23)
 
 - View links: *Copy view link* (next to Copy share link) copies a link that opens the stage

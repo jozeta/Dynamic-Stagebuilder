@@ -4,7 +4,7 @@
 import { h, icon } from "./dom.js";
 import { getProp, propName } from "../model/props.js";
 import { labelPrefix } from "../model/numbering.js";
-import { LAYOUTS, CARD_KINDS, CARD_PARAMS, layoutOf, cardKinds, arrayIssues } from "../model/arrays.js";
+import { LAYOUTS, CARD_KINDS, CARD_PARAMS, FLIP_PARAMS, layoutOf, cardKinds, arrayIssues } from "../model/arrays.js";
 import { canBeActivated, isActivator, activatorsFor, activatorOf, activationLinks, describe } from "../model/activation.js";
 import { isLocked } from "../model/layers.js";
 import { sightFrom, safetyRings } from "../model/safety.js";
@@ -83,12 +83,19 @@ export function createInspector(root, { editor, stageRoot = null, shapes = { lis
       // Options for one choice only (a wall's port or door settings): shown when that is chosen.
       if (spec.when && !Object.entries(spec.when).every(([wk, wv]) => o.params[wk] === wv)) continue;
       // A paper target: its layout, then one choice per card of that layout, named by its place.
-      if (CARD_PARAMS.includes(k)) continue;
+      if (CARD_PARAMS.includes(k) || FLIP_PARAMS.includes(k)) continue;
       if (k === "layout") {
         nodes.push(field("Layout", select(k, layoutOf(o.params).id, LAYOUTS.map((l) => [l.id, l.name]), (v) => d({ type: "setParams", id: o.id, params: { layout: v } }))));
         const kinds = cardKinds(o.params);
-        layoutOf(o.params).cards.forEach((c, i) => nodes.push(field(layoutOf(o.params).cards.length > 1 ? c.name : "Card",
-          select(CARD_PARAMS[i], kinds[i], CARD_KINDS.map((x) => [x.id, x.name]), (v) => d({ type: "setParams", id: o.id, params: { [CARD_PARAMS[i]]: v } })))));
+        layoutOf(o.params).cards.forEach((c, i) => {
+          nodes.push(field(layoutOf(o.params).cards.length > 1 ? c.name : "Card",
+            select(CARD_PARAMS[i], kinds[i], CARD_KINDS.map((x) => [x.id, x.name]), (v) => d({ type: "setParams", id: o.id, params: { [CARD_PARAMS[i]]: v } }))));
+          // Upside down: the card turned half round (its A zone and head box at the bottom).
+          const fid = `f${++uid}`;
+          const flip = h("input", { type: "checkbox", class: "lg-toggle", id: fid, dataset: { field: FLIP_PARAMS[i] }, onchange: (e) => d({ type: "setParams", id: o.id, params: { [FLIP_PARAMS[i]]: e.target.checked } }) });
+          flip.checked = o.params[FLIP_PARAMS[i]] === true;
+          nodes.push(h("div", { class: "lg-field lg-field-inline" }, [h("label", { for: fid, text: layoutOf(o.params).cards.length > 1 ? `${c.name}: upside down` : "Upside down" }), flip]));
+        });
         continue;
       }
       const furniture = getProp(o.type)?.category === "furniture";

@@ -6,7 +6,7 @@
 // (Appendix C3a). The appendix drawings are images, so these are the commonly published sizes.
 import { bermSize } from "./berm.js";
 
-import { PAPER_SIZES, TARGET_STYLES, LAYOUTS, LAYOUT_ALIASES, CARD_KINDS, CARD_PARAMS, fromPresentation, paperSize, arrayExtent } from "./arrays.js";
+import { PAPER_SIZES, TARGET_STYLES, LAYOUTS, LAYOUT_ALIASES, CARD_KINDS, CARD_PARAMS, FLIP_PARAMS, fromPresentation, paperSize, arrayExtent } from "./arrays.js";
 import { STANCES, positionSize } from "./positions.js";
 import { ANIMATE_PARAM } from "./animation.js";
 export { PAPER_SIZES, TARGET_STYLES, paperSize };
@@ -119,6 +119,7 @@ const CARNIVAL = "USPSA and club matches; not allowed in IPSC matches (IPSC Targ
 const mount = {
   layout: { default: "single", options: LAYOUTS.map((l) => l.id) },
   ...Object.fromEntries(CARD_PARAMS.map((k) => [k, { default: "target", options: CARD_KINDS.map((c) => c.id) }])),
+  ...Object.fromEntries(FLIP_PARAMS.map((k) => [k, { default: false, bool: true }])),
   mountHeight: { default: 0.7, min: 0.1, max: 2.0, step: 0.05 },
   style: { default: "classic", options: TARGET_STYLES },
 };

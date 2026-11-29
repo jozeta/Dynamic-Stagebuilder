@@ -30,8 +30,10 @@ training, and want a clear briefing sheet without drawing the map by hand.
     to three cards from the IPSC Target Array Book (one card; two side by side or one above the
     other; two overlapping with the left or the right one in front; the lower one in front over the
     upper one's lower half; three side by side; three in a row with the middle one in front or
-    behind; two side by side with one above between them), and each card
-    is a target or a no-shoot, with or without painted hard cover (lower ¼, ⅓ or ½, left or right
+    behind; two side by side with one above between them), or one of three built like real stages
+    (the lower one in front over two thirds, the same with a no-shoot between them, three stacked
+    each in front of the one above). Each card is a target or a no-shoot, can be mounted upside
+    down, and has or hasn't painted hard cover (lower ¼, ⅓ or ½, left or right
     half, lower diagonal)
   - moving and reactive: swinger, drop turner, clamshell, mover on a track (up to four cards),
     bobber, twister, Texas star (5 or 10 plates), plate rack, dueling tree (the last three are

@@ -14,7 +14,8 @@ import { STYLES } from "./target-shape.js";
 const CARD = 0.006;
 const STICK_X = 0.11;                              // the sticks stand ± this far from the stand's centre
 // A card's face, just in front of its own sticks; a stapled card just in front of the card it is stapled to.
-const cardZ = (layer) => (layer === "front" ? -TARGET_STICK / 2 - 2 * CARD - 0.004 : layerZ(layer) - TARGET_STICK / 2 - CARD);
+// Stapled cards sit just in front of the card behind them: front on the main card, front2 on a front card.
+const cardZ = (layer) => (layer === "front" ? -TARGET_STICK / 2 - 2 * CARD - 0.004 : layer === "front2" ? -TARGET_STICK / 2 - 3 * CARD - 0.008 : layerZ(layer) - TARGET_STICK / 2 - CARD);
 
 function shapeOf(points) {
   const s = new THREE.Shape();
@@ -104,6 +105,8 @@ export function buildPaper(obj) {
     const face = `${c.kind === "noshoot" ? "noshoot" : "card"}-${style}-${mini ? "mini" : "ipsc"}`;
     const card = new THREE.Mesh(geo, [getMaterial(face), getMaterial("card-edge")]);
     card.position.set(c.x + shift, mount + c.y, cardZ(c.layer) + shiftZ);
+    // Upside down: turned half round in its own plane about its middle, so it covers the same area.
+    if (c.flip) { card.rotation.z = Math.PI; card.position.y += size.h; }
     card.castShadow = true;
     card.receiveShadow = true;
     card.userData.card = c.kind;

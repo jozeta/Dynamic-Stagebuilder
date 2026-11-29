@@ -28,7 +28,7 @@ const STACK_GAP = 0.02;   // between stacked cards (m)
 //
 // Each card: x and y in card widths/heights from the main card's bottom centre ("up": stacked on
 // the card below), its layer: main (on the main stand's sticks), front (stapled on the cards behind
-// it), fore (its own stand in front, toward the shooter) or back (its own stand behind), and the
+// it; front2 is stapled in front of a front card), fore (its own stand in front, toward the shooter) or back (its own stand behind), and the
 // name of its place for the inspector. +x is the shooter's left. `swap`: the cards that change
 // places in a mirrored stage; `mirror`: the mirrored layout (else itself).
 const card = (name, x, y, layer = "main") => Object.freeze({ name, x, y, layer });
@@ -43,9 +43,17 @@ export const LAYOUTS = Object.freeze([
   { id: "three-middle-front", name: "Three in a row, the middle one in front", cards: [card("Left", 0.6, 0), card("Middle (in front)", 0, 0.15, "fore"), card("Right", -0.6, 0)], defaults: ["target", "noshoot", "target"], swap: [0, 2] },
   { id: "three-middle-behind", name: "Three in a row, the middle one behind", cards: [card("Left (in front)", 0.62, 0), card("Middle (behind)", 0, 0.1, "back"), card("Right (in front)", -0.62, 0)], defaults: ["target", "noshoot", "target"], swap: [0, 2] },
   { id: "pyramid", name: "Two side by side, one above between them (behind)", cards: [card("Lower left", 0.52, 0), card("Lower right", -0.52, 0), card("Upper (behind)", 0, 0.6, "back")], defaults: ["target", "target", "noshoot"], swap: [0, 1] },
+  // From stage photos: a lower card stapled in front over about two thirds of the one behind; the
+  // same with a no-shoot between them showing just above the front card; and three stacked, each
+  // lower card in front of the one above. The top of every card stays in view (2.1).
+  { id: "lower-front-deep", name: "Two, the lower one in front over two thirds", cards: [card("Upper (behind)", 0, 0.33), card("Lower (in front)", 0, 0, "front")], defaults: ["target", "target"] },
+  { id: "lower-front-ns-between", name: "Two with a no-shoot between, the lower one in front", cards: [card("Upper (behind)", 0, 0.36), card("No-shoot (between)", 0, 0.04, "front"), card("Lower (in front)", 0, 0, "front2")], defaults: ["target", "noshoot", "target"] },
+  { id: "three-stacked", name: "Three stacked, each lower one in front", cards: [card("Top (behind)", 0, 0.5), card("Middle", 0, 0.22, "front"), card("Bottom (in front)", 0, 0, "front2")], defaults: ["target", "noshoot", "target"] },
 ].map((l) => Object.freeze({ ...l, cards: Object.freeze(l.cards), defaults: Object.freeze(l.defaults) })));
 export const MAX_CARDS = 3;
 export const CARD_PARAMS = Object.freeze(["card1", "card2", "card3"]);
+// A card mounted upside down (turned half round in its own plane), one switch per card.
+export const FLIP_PARAMS = Object.freeze(["flip1", "flip2", "flip3"]);
 
 export const HARD_COVERS = Object.freeze([
   { id: "none", name: "None" },
@@ -100,10 +108,10 @@ export function cardKinds(params = {}) {
   return l.cards.map((_, i) => (KIND_IDS.has(p[CARD_PARAMS[i]]) ? p[CARD_PARAMS[i]] : l.defaults[i]));
 }
 
-/** The params a layout starts with: the layout and its usual cards. */
+/** The params a layout starts with: the layout, its usual cards, each the right way up. */
 export function layoutDefaults(id) {
   const l = layoutOf({ layout: id });
-  return Object.fromEntries([["layout", l.id], ...l.defaults.map((k, i) => [CARD_PARAMS[i], k])]);
+  return Object.fromEntries([["layout", l.id], ...l.defaults.map((k, i) => [CARD_PARAMS[i], k]), ...FLIP_PARAMS.map((k) => [k, false])]);
 }
 
 const MIRROR_COVER = { "left-1/2": "right-1/2", "right-1/2": "left-1/2" };
@@ -111,24 +119,26 @@ const MIRROR_COVER = { "left-1/2": "right-1/2", "right-1/2": "left-1/2" };
 export function mirrorPaper(params) {
   const p = current(params), l = layoutOf(p);
   const kinds = cardKinds(p).map((id) => { const { kind, cover } = parseKind(id); return MIRROR_COVER[cover] ? `${kind}:${MIRROR_COVER[cover]}` : id; });
-  if (l.swap) { const [a, b] = l.swap; [kinds[a], kinds[b]] = [kinds[b], kinds[a]]; }
+  const flips = FLIP_PARAMS.map((k) => p[k] === true);
+  if (l.swap) { const [a, b] = l.swap; [kinds[a], kinds[b]] = [kinds[b], kinds[a]]; [flips[a], flips[b]] = [flips[b], flips[a]]; }
   const out = { ...p, layout: l.mirror || l.id };
   delete out.presentation; delete out.hardCover;
   kinds.forEach((k, i) => { out[CARD_PARAMS[i]] = k; });
+  FLIP_PARAMS.forEach((k, i) => { if (k in p || flips[i]) out[k] = flips[i]; });
   return out;
 }
 
 /**
- * The cards of a paper target prop in metres: { kind, x, y, layer, cover }, x across the card face
+ * The cards of a paper target prop in metres: { kind, x, y, layer, cover, flip }, x across the card face
  * (+x the shooter's left, as in the world), y the card's bottom above the stand height (the
  * lowest card is at 0).
  */
 export function arrayCards(obj) {
   const { w, h } = paperSize(obj);
   const p = current(obj.params), kinds = cardKinds(p);
-  const raw = layoutOf(p).cards.map((c, i) => ({ ...parseKind(kinds[i]), x: c.x * w, y: c.y === "up" ? h + STACK_GAP : c.y * h, layer: c.layer }));
+  const raw = layoutOf(p).cards.map((c, i) => ({ ...parseKind(kinds[i]), x: c.x * w, y: c.y === "up" ? h + STACK_GAP : c.y * h, layer: c.layer, flip: p[FLIP_PARAMS[i]] === true }));
   const low = Math.min(...raw.map((c) => c.y));
-  return raw.map((c) => ({ kind: c.kind, x: c.x, y: c.y - low, layer: c.layer, cover: c.cover }));
+  return raw.map((c) => ({ kind: c.kind, x: c.x, y: c.y - low, layer: c.layer, cover: c.cover, flip: c.flip }));
 }
 
 /** How many scoring targets and no-shoots the prop is. */
@@ -151,7 +161,7 @@ export const layerZ = (layer) => LAYER_DEPTH[layer] ?? 0;
  */
 export function arrayStands(obj) {
   const seen = new Map();
-  for (const c of arrayCards(obj)) if (c.layer !== "front") seen.set(`${c.x}|${c.layer}`, { x: c.x, z: layerZ(c.layer), layer: c.layer });
+  for (const c of arrayCards(obj)) if (c.layer !== "front" && c.layer !== "front2") seen.set(`${c.x}|${c.layer}`, { x: c.x, z: layerZ(c.layer), layer: c.layer });
   return [...seen.values()];
 }
 

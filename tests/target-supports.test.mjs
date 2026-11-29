@@ -44,7 +44,7 @@ test("paper cards on their own sticks are centred on their stand", () => {
     const g = buildProp(o);
     const stands = [], sticks = [];
     g.traverse((c) => { if (c.userData.stand) stands.push(c.userData.stand); if (c.userData.stick) sticks.push(c.userData.stick); });
-    const own = arrayCards(o).filter((c) => c.layer !== "front");
+    const own = arrayCards(o).filter((c) => c.layer !== "front" && c.layer !== "front2");      // stapled cards have no stand
     assert.equal(stands.length, new Set(own.map((c) => `${c.x}|${c.layer}`)).size, `${p.id}: a stand for each card on its own sticks`);
     for (const s of sticks) assert.ok(stands.some((t) => Math.abs(t.x - s.x) <= 0.15 && Math.abs(t.z - s.z) < 1e-6), `${p.id}: every stick stands in a stand`);
     for (const t of stands) {

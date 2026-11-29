@@ -2,7 +2,7 @@
 // painted on canvases in code (no downloads): square wire mesh, pine, plywood, cardboard. In Node
 // (tests) there is no canvas, so plain colours are used.
 import * as THREE from "three";
-import { STYLES } from "./builders/target-shape.js";
+import { STYLES, cardFaceMapping } from "./builders/target-shape.js";
 import { PAPER_SIZES, CAR_MODELS } from "../model/props.js";
 import { brickwork, castConcrete, claddingBoards, steelCladding, barrierConcrete, containerSide, containerDoors, chainLinkMesh, galvanised, targetPaint, standSteel, blockwork, plasterRender, doorLeaf, frameTimber, windowAlu } from "./weathered.js";
 
@@ -442,8 +442,9 @@ function cardTexture({ base, line, fibres }, style, size) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  t.repeat.set(1 / size.w, 1 / size.h);
-  t.offset.set(0.5, 0);
+  const m = cardFaceMapping(size);          // seen from the shooter's side: letters the right way round
+  t.repeat.set(...m.repeat);
+  t.offset.set(...m.offset);
   return t;
 }
 

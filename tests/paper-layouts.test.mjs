@@ -63,7 +63,7 @@ test("choosing a layout gives its usual cards; mirroring swaps left and right", 
 });
 
 test("no two layouts are the same arrangement (what each card is, is chosen per card)", () => {
-  const RANK = { back: 0, main: 1, front: 2, fore: 2 };
+  const RANK = { back: 0, main: 1, front: 2, fore: 2, front2: 3 };
   // Left to right: each card's depth (relative to the deepest), whether it is above, and how it meets
   // its neighbour (overlapping or apart, across and up).
   const shape = (l) => {
@@ -73,7 +73,8 @@ test("no two layouts are the same arrangement (what each card is, is chosen per 
     return sorted.map((c, i) => {
       const n = sorted[i + 1];
       const across = n ? (Math.abs(c.x - n.x) < 1e-9 ? "same" : Math.abs(c.x - n.x) < 1 ? "overlap" : "apart") : "";
-      const up = n ? (Math.abs(c.y - n.y) < 0.3 ? "level" : Math.abs(c.y - n.y) < 1 ? "raised" : "above") : "";
+      // How far up the neighbour is, in tenths of a card (overlaps that differ in depth are different arrangements).
+      const up = n ? (Math.abs(c.y - n.y) < 0.03 ? "level" : Math.abs(c.y - n.y) < 1 ? `raised${Math.round(Math.abs(c.y - n.y) * 10)}` : "above") : "";
       return `${c.r - low}${across}${up}`;
     }).join("|");
   };
