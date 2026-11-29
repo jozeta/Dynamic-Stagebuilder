@@ -102,6 +102,16 @@ export function parseBackup(text, { maxBytes = MAX_BYTES, now = Date.now() } = {
     return map.has(old) ? `${kind}:${map.get(old)}` : null;
   };
   const folders = cleanFolders.filter(Boolean).map((f) => ({ ...f, id: folderIds.get(f.id), parent: folderIds.get(f.parent) ?? null, items: f.items.map(key).filter(Boolean) }));
+  // Folders whose parents loop back to them would be reachable from nowhere: the loop's folder is
+  // moved to the top level.
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  for (const f of folders) {
+    const seen = new Set([f.id]);
+    for (let at = byId.get(f.parent); at; at = byId.get(at.parent)) {
+      if (seen.has(at.id)) { f.parent = null; break; }
+      seen.add(at.id);
+    }
+  }
 
   if (!projects.length && !matches.length && !folders.length && !surroundings.length) {
     return { ok: false, error: skipped ? "Nothing in the backup could be read." : "The backup is empty." };
@@ -109,4 +119,26 @@ export function parseBackup(text, { maxBytes = MAX_BYTES, now = Date.now() } = {
   const club = json.club && typeof json.club === "object" ? cleanClub(json.club) : null;
   return { ok: true, projects, matches, folders, surroundings, skipped, club,
     counts: { projects: projects.length, matches: matches.length, folders: folders.length, surroundings: surroundings.length } };
+}
+
+/**
+ * Write a parsed backup's records to the store (surroundings, projects, then matches and folders).
+ * If a write fails (the browser's storage is full, say), what was written is taken back, so a
+ * restore is all or nothing: { ok: true } or { ok: false, error }.
+ */
+export async function writeBackup(store, r) {
+  const undo = [];
+  try {
+    for (const t of r.surroundings) {
+      const { imageBytes, imageType, ...rest } = t;
+      await store.surroundings.put({ ...rest, image: imageBytes ? new Blob([imageBytes], { type: imageType }) : null });
+      undo.push(() => store.surroundings.remove(t.id));
+    }
+    for (const p of r.projects) { await store.put(p); undo.push(() => store.remove(p.id)); }
+    for (const m of [...r.matches, ...r.folders]) { await store.matches.put(m); undo.push(() => store.matches.remove(m.id)); }
+    return { ok: true };
+  } catch (err) {
+    for (const u of undo.reverse()) { try { await u(); } catch { /* keep taking back the rest */ } }
+    return { ok: false, error: `The backup could not be restored (${err?.message || err}); nothing was added.` };
+  }
 }

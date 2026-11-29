@@ -307,7 +307,11 @@ export function createProjects({ panel, stageBox = null, docked = false, hide = 
     say(`Saved a backup of ${n.projects} stage${n.projects === 1 ? "" : "s"}, ${n.matches} match${n.matches === 1 ? "" : "es"}, ${n.folders} folder${n.folders === 1 ? "" : "s"} and ${n.surroundings} surroundings. Keep it somewhere safe: Import file… brings it back.`, "ok");
   }
 
+  // Any failure while reading or saving (storage full, say) is shown, not lost.
   async function importFile() {
+    try { await importFileNow(); } catch (err) { say(`The file could not be imported (${err?.message || err}).`, "bad"); await fill(); }
+  }
+  async function importFileNow() {
     const f = file.files?.[0];
     file.value = "";
     if (!f) return;

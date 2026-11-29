@@ -32,7 +32,7 @@ import { decodeShare, encodeShare, encodeView, shareHash, viewHash, MAX_LINK } f
 import { cleanMatch, briefingFor, dropStageEverywhere } from "./model/match.js";
 import { projectRecord, sortProjects, nextProjectAfterDelete, upgradeRecord } from "./storage/projects.js";
 import { exportFileName, stageToJson, matchToJson, matchFileName } from "./storage/files.js";
-import { backupToJson, backupFileName, parseBackup, bytesToDataUrl } from "./storage/backup.js";
+import { backupToJson, backupFileName, parseBackup, bytesToDataUrl, writeBackup } from "./storage/backup.js";
 import { cleanFolder } from "./model/folders.js";
 
 // Save text as a file download (a same-origin blob link, removed straight after).
@@ -625,15 +625,11 @@ const projects = createProjects({
   onRestore: async (text) => {
     const r = parseBackup(text);
     if (!r.ok) return r;
-    for (const t of r.surroundings) {
-      const { imageBytes, imageType, ...rest } = t;
-      await store.surroundings.put({ ...rest, image: imageBytes ? new Blob([imageBytes], { type: imageType }) : null });
-    }
+    const w = await writeBackup(store, r);      // all or nothing
+    if (!w.ok) return w;
     // The club details come back only if this browser has none.
     const club = loadClub();
     if (r.club && !club.name && !club.logo) saveClub(r.club);
-    for (const p of r.projects) await store.put(p);
-    for (const m of [...r.matches, ...r.folders]) await store.matches.put(m);
     if (r.surroundings.length) { try { await mine.load(); surroundingsVersion++; render(editor.state); } catch (err) { console.warn(err); } }
     return r;
   },

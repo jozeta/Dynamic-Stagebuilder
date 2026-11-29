@@ -88,3 +88,41 @@ test("the club's name and logo travel in the backup, checked on the way back", (
   assert.equal(bad.club.logo, null);
   assert.equal(parseBackup(backupToJson(data())).club, null);
 });
+
+test("a backup whose folders form a loop is restored with the loop broken, so nothing disappears", async () => {
+  const { validateStage } = await import("../js/model/schema.js");
+  const { createStage } = await import("../js/model/stage.js");
+  const { contents } = await import("../js/model/folders.js");
+  const st = validateStage(createStage({ name: "Hidden" })).stage;
+  const text = backupToJson({ projects: [{ id: st.id, name: st.name, modified: 1, stage: st }],
+    folders: [{ kind: "folder", id: "A", name: "A", parent: "B", items: [`stage:${st.id}`] }, { kind: "folder", id: "B", name: "B", parent: "A", items: [] }] });
+  const r = parseBackup(text);
+  assert.equal(r.ok, true);
+  const top = contents(r.folders, null, [`stage:${r.projects[0].id}`]);
+  assert.ok(top.folders.length >= 1, "a folder of the loop is at the top level");
+  const byId = new Map(r.folders.map((f) => [f.id, f]));
+  for (const f of r.folders) {                          // every chain of parents ends at the top
+    let at = f, n = 0;
+    while (at?.parent && n++ < 10) at = byId.get(at.parent);
+    assert.ok(n < 10, `${f.name} is in a loop`);
+  }
+});
+
+test("a restore that fails part way (storage full) takes back what it wrote and says why", async () => {
+  const { writeBackup } = await import("../js/storage/backup.js");
+  const { memoryStore } = await import("../js/storage/db.js");
+  const { validateStage } = await import("../js/model/schema.js");
+  const stages = [1, 2, 3].map((n) => validateStage(createStage({ name: `S${n}` })).stage);
+  const r = parseBackup(backupToJson({ projects: stages.map((s) => ({ id: s.id, name: s.name, modified: 1, stage: s })) }));
+  const store = memoryStore();
+  let puts = 0;
+  const put = store.put;
+  store.put = async (rec) => { if (++puts === 3) throw new Error("QuotaExceededError"); return put(rec); };
+  const out = await writeBackup(store, r);
+  assert.equal(out.ok, false);
+  assert.match(out.error, /QuotaExceeded/);
+  assert.equal((await store.list()).length, 0, "the two written before the failure are taken back");
+  store.put = put;
+  assert.equal((await writeBackup(store, r)).ok, true);
+  assert.equal((await store.list()).length, 3);
+});
