@@ -11,6 +11,7 @@ import { cleanLook } from "./look.js";
 export const SCHEMA_VERSION = 1;
 export const ENVIRONMENTS = ["technical", "outdoor", "blueprint", "industrial"];
 const LIMITS = { objects: 2000, lines: 500, points: 500, id: 64, label: 12, name: 120, text: 4000, bay: [1, 200] };
+const STAGE_TYPES = ["", "Short", "Medium", "Long"];
 const BRIEFING_TEXT = ["matchName", "designer", "stageType", "startSignal", "startPosition", "gunCondition",
   "procedure", "stopTime", "notes", "scoring"];
 
@@ -41,6 +42,12 @@ export function validateStage(json) {
     if (!isNum(v)) { err(path, "must be a number"); return 0; }
     if (v < min || v > max) err(path, `must be between ${min} and ${max}`);
     return v;
+  };
+
+  const int = (v, path, min, max) => {
+    const n = num(v, path, min, max);
+    if (isNum(v) && !Number.isInteger(v)) err(path, "must be a whole number");
+    return n;
   };
 
   if (json.schema !== SCHEMA_VERSION) err("schema", `unsupported version ${JSON.stringify(json.schema)}`);
@@ -170,9 +177,10 @@ export function validateStage(json) {
   const b = isObj(json.briefing) ? json.briefing : (err("briefing", "missing"), {});
   const briefing = {};
   for (const k of BRIEFING_TEXT) briefing[k] = str(b[k] ?? "", `briefing.${k}`, LIMITS.text);
-  briefing.stageNumber = num(b.stageNumber ?? 1, "briefing.stageNumber", 0, 999);
-  // A fixed drill's round count (the library's drills); left out, the rounds are counted from the stage.
-  if (b.rounds !== undefined) briefing.rounds = num(b.rounds, "briefing.rounds", 1, 999);
+  if (!STAGE_TYPES.includes(briefing.stageType)) err("briefing.stageType", `must be one of ${STAGE_TYPES.map((t) => JSON.stringify(t)).join(", ")}`);
+  briefing.stageNumber = int(b.stageNumber ?? 1, "briefing.stageNumber", 0, 999);
+  // A fixed drill's round count (the library's drills); left out (or null), the rounds are counted from the stage.
+  if (b.rounds !== undefined && b.rounds !== null) briefing.rounds = int(b.rounds, "briefing.rounds", 1, 999);
 
   let camera = null;
   if (json.camera !== null && json.camera !== undefined) {

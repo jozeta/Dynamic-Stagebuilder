@@ -4,7 +4,7 @@
 import { createStage, addObject, updateObject, removeObjects, duplicateObjects, addLine, setStart,
   setSetting, setBay, setBriefing, pruneSelection, START_ID } from "./model/stage.js";
 import { createHistory, commit, replacePresent, undo, redo } from "./model/history.js";
-import { assignLabels, renumber, setLabel, closeGaps } from "./model/numbering.js";
+import { assignLabels, renumber, setLabel, closeGaps, relabelInPlace } from "./model/numbering.js";
 import { fitStand, arrayCounts, arrayExtent, layoutDefaults, CARD_PARAMS } from "./model/arrays.js";
 import { takeBuildingPieces, putBackPieces } from "./model/surroundings.js";
 import { snapPoint, snapAngle, clampToBay, gridOrigin } from "./model/snap.js";
@@ -36,6 +36,14 @@ const startAt = (stage, patch) => (stage.start ? setStart(stage, patch.position 
 function withVia(stage, id, fn) {
   return { ...stage, objects: stage.objects.map((o) => (o.id === id && o.type === "shooting-position"
     ? { ...o, via: fn(o.via || []).slice(0, 50).map((p) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000]) } : o)) };
+}
+
+// Every prop, route point (a shooting position's via) and line point moved onto the bay's floor.
+function inBay(stage) {
+  const c = (p) => clampToBay(p, stage.bay);
+  return { ...stage,
+    objects: stage.objects.map((o) => ({ ...o, position: c(o.position), ...(o.via ? { via: o.via.map(c) } : {}) })),
+    lines: stage.lines.map((l) => ({ ...l, points: l.points.map(c) })) };
 }
 
 // Remove props, and close the gaps their numbers leave (numbers above move down; model/numbering.js).
@@ -188,6 +196,7 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
         const keep = axis === "x" ? 1 : 0;
         const hold = (now, was) => { const p = [...now]; p[keep] = was[keep]; return p; };
         next = { ...next, objects: next.objects.map((o) => { const b = base.objects.find((x) => x.id === o.id); return b && state.drag.ids.includes(o.id) ? { ...o, position: hold(o.position, b.position) } : o; }),
+          lines: next.lines.map((l) => { const b = base.lines.find((x) => x.id === l.id); return b && state.drag.ids.includes(l.id) ? { ...l, points: l.points.map((p, i) => hold(p, b.points[i])) } : l; }),
           start: next.start && base.start && state.drag.ids.includes(START_ID) ? { ...next.start, position: hold(next.start.position, base.start.position) } : next.start };
       }
       state.history = replacePresent(state.drag.base, next);
@@ -241,7 +250,7 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
     mirror({ ids = state.selection } = {}) {
       const locked = new Set(present().objects.filter((o) => isLocked(present(), o)).map((o) => o.id));
       const next = mirrorStage(present(), ids, locked);
-      if (next !== present()) edit({ ...next, objects: next.objects.map((o) => ({ ...o, position: clampToBay(o.position, next.bay) })) });
+      if (next !== present()) edit(inBay(next));
     },
     // Lined up or spread, props stay on the floor (a shaped bay's cut-away or raised parts are off it).
     align({ ids = state.selection, edge }) { const next = alignObjects(present(), unlocked(objIds(ids)), edge); if (next !== present()) edit(onFloor(next)); },
@@ -275,9 +284,11 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
       }
       // A paper target's stand height is whole centimetres (typed, or set to keep the top in place).
       if (paper && Number.isFinite(next.mountHeight)) next = { ...next, mountHeight: Math.round(next.mountHeight * 100) / 100 };
-      // An automatic label follows a change in how many targets the array is.
-      const relabel = paper && !o.labelManual && arrayCounts({ type: o.type, params: next }).paper !== arrayCounts(o).paper;
-      edit(updateObject(present(), id, { params: next, ...(relabel ? { label: null } : {}) }));
+      // An automatic label follows a change in how many targets the prop is (a card layout, a
+      // mover's targets), renumbered where it is so no gap is left.
+      const relabel = getProp(o.type).scoring === "paper" && !o.labelManual && arrayCounts({ type: o.type, params: next }).paper !== arrayCounts(o).paper;
+      const updated = updateObject(present(), id, { params: next });
+      edit(relabel ? relabelInPlace(updated, id, o) : updated);
     },
     // Your own surroundings: building pieces leave the stage for the template, or come back to edit.
     takeBuilding() { edit(takeBuildingPieces(present()).stage); state.selection = []; },
@@ -362,10 +373,10 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
       state.selection = s.objects.filter((o) => (!propType || o.type === propType) && !isHidden(s, o) && !isLocked(s, o)).map((o) => o.id);
     },
     duplicate({ ids = state.selection }) {
-      const r = duplicateObjects(present(), ids);
+      // The same as copy and paste (kept inside the bay), without touching the clipboard.
+      const r = duplicateObjects(present(), ids, [0.5, 0.5], (p) => clampToBay(p, present().bay));
       if (!r.ids.length) return;
-      const copies = new Set(r.ids);
-      edit({ ...r.stage, objects: r.stage.objects.map((o) => (copies.has(o.id) ? { ...o, position: fit(o.position) } : o)) });
+      edit(r.stage);
       state.selection = r.ids;
     },
     undo() { keepEnvironment(undo); },
@@ -398,13 +409,20 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
         if (k === "stageNumber") clean[k] = clampNum(Math.round(Number(v) || 0), 0, 999);
         else if (k === "stageType") { if (STAGE_TYPES.includes(v)) clean[k] = v; }
         else if (BRIEFING_TEXT.includes(k)) clean[k] = String(v ?? "").slice(0, 4000);
+        // A fixed drill's round count: a whole number 1–999, or empty (null, "", 0) to count the rounds from the stage.
+        else if (k === "rounds") {
+          if (v === null || v === "" || Number(v) === 0) clean[k] = null;
+          else if (Number.isInteger(Number(v)) && Number(v) > 0) clean[k] = Math.min(999, Number(v));
+        }
       }
       // Typed by hand: an ordinary edit again (undo covers it), no longer kept for the match.
       if (state.matchFields) {
         const rest = Object.fromEntries(Object.entries(state.matchFields).filter(([k]) => !(k in clean)));
         state.matchFields = Object.keys(rest).length ? rest : null;
       }
-      edit(setBriefing(present(), clean));
+      const next = setBriefing(present(), clean);
+      if (clean.rounds === null) delete next.briefing.rounds;
+      edit(next);
     },
     rename({ name }) { edit({ ...present(), name: String(name ?? "").trim().slice(0, 120) || "Untitled stage" }); },
     // The bay's size and (optional) shape; a size change alone keeps the shape. Props, lines and
@@ -418,11 +436,7 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
       if (!Object.keys(shape).length && isDrawn(keep)) keep = { ...keep, rows: recentredRows(keep.rows, keep.width, W, D) };
       let s = setBay(present(), W, D, { ...keep, ...shape });
       const bay = s.bay;
-      s = { ...s,
-        objects: s.objects.map((o) => ({ ...o, position: clampToBay(o.position, bay) })),
-        lines: s.lines.map((l) => ({ ...l, points: l.points.map((p) => clampToBay(p, bay)) })),
-        start: s.start && { ...s.start, position: clampToBay(s.start.position, bay) } };
-      edit(s);
+      edit({ ...inBay(s), start: s.start && { ...s.start, position: clampToBay(s.start.position, bay) } });
     },
     // The open stage's match name and number, written by its match: no undo step, and undo keeps them.
     applyMatch({ patch }) {

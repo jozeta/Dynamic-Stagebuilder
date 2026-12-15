@@ -118,3 +118,29 @@ export function closeGaps(stage, removed) {
   });
   return changed ? { ...stage, objects } : stage;
 }
+
+/**
+ * After a prop's number of scoring targets changed (a new card layout, a mover's target count):
+ * renumber it where it is. `before` is the prop as it was. In the same series it keeps its first
+ * number and the numbers after it move up or down to make room or close the gap ("T1, T2" with T1
+ * made two targets: "T1–2, T3"). A prop that changes series (all no-shoots: T → NS) leaves a closed
+ * gap behind and takes the next free number in its new one. Labels typed by hand are kept.
+ */
+export function relabelInPlace(stage, id, before) {
+  const o = stage.objects.find((x) => x.id === id);
+  if (!o || o.labelManual) return stage;
+  const p0 = labelPrefix(before), ns0 = p0 === null ? [] : numbersOf(before.label, p0);
+  // Take it out of its old series (the numbers above move down)…
+  let s = closeGaps({ ...stage, objects: stage.objects.map((x) => (x.id === id ? { ...x, label: null, labelManual: false } : x)) }, [before]);
+  const p1 = labelPrefix(o);
+  if (p1 === null || p1 !== p0 || !ns0.length) return assignLabels(s);
+  // …and back in at its first number, the numbers from there on moving up to make room.
+  const n = ns0[0], k = span(o, p1);
+  s = { ...s, objects: s.objects.map((x) => {
+    if (x.id === id) return { ...x, label: labelFor(p1, n, k), labelManual: false };
+    if (x.labelManual || labelPrefix(x) !== p1) return x;
+    const ns = numbersOf(x.label, p1);
+    return ns.length && ns[0] >= n ? { ...x, label: labelFor(p1, ns[0] + k, ns.length) } : x;
+  }) };
+  return assignLabels(s);
+}

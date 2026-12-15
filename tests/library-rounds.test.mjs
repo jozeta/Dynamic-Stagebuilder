@@ -33,8 +33,11 @@ test("a drill of more rounds than a Long course allows says so instead of a rang
     const i = libraryInfo(spec);
     if (i.minShots > SCORING.courseLimits.Long) assert.match(i.courseText, /more than a Long course/, spec.id);
   }
-  const big = libraryInfo(STAGE_LIBRARY.find((s) => s.id === "barricade-standard"));
+  // No library drill is over the limit any more (they all pass the rule checks), so a made-up one.
+  const base = STAGE_LIBRARY.find((s) => s.id === "barricade-standard");
+  const big = libraryInfo({ ...base, id: "test-over-limit", rounds: SCORING.courseLimits.Long + 4 });
   assert.ok(big.minShots > SCORING.courseLimits.Long, "the example is over the limit");
+  assert.match(big.courseText, /more than a Long course/);
 });
 
 test("only a fixed drill keeps its round count; every count (panel, match, checks) follows the stage", async () => {
