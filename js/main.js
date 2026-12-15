@@ -163,7 +163,7 @@ engine.onRender(() => fadeFigures(engine.groups.stage, engine.camera));   // fig
 // Lines and the route are left alone; in Shooter's eye or on a walk nothing is (that view is for
 // checking what the shooter can see).
 const seeThrough = createSeeThrough(engine.groups.stage, (id) => view.objectFor(id), { skip: (id) => id === "route" || editor.stage().lines.some((l) => l.id === id) });
-engine.onRender(() => { if (viewingList.length) seeThrough.clear(); else seeThrough.update(engine.camera, editor.state.selection); });
+engine.onRender(() => { if (viewingList.length) seeThrough.clear(); else seeThrough.update(engine.camera, editor.state.selection, animator.active() ? performance.now() : 0); });
 
 // Selecting something new brings its settings into view: the inspector unfolds.
 let shownSelection = [];
