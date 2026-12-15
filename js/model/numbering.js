@@ -130,6 +130,11 @@ export function relabelInPlace(stage, id, before) {
   const o = stage.objects.find((x) => x.id === id);
   if (!o || o.labelManual) return stage;
   const p0 = labelPrefix(before), ns0 = p0 === null ? [] : numbersOf(before.label, p0);
+  // A label typed by hand in the series holds its number: moving the others around it could give
+  // two props the same one, so the prop just takes the next free numbers (as before).
+  if (stage.objects.some((x) => x.labelManual && x.id !== id && (labelPrefix(x) === p0 || labelPrefix(x) === labelPrefix(o)))) {
+    return assignLabels({ ...stage, objects: stage.objects.map((x) => (x.id === id ? { ...x, label: null, labelManual: false } : x)) });
+  }
   // Take it out of its old series (the numbers above move down)…
   let s = closeGaps({ ...stage, objects: stage.objects.map((x) => (x.id === id ? { ...x, label: null, labelManual: false } : x)) }, [before]);
   const p1 = labelPrefix(o);

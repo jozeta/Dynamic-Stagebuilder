@@ -324,9 +324,8 @@ async function buildPrint() {
 }
 async function printBrief() {
   await buildPrint();
-  printReady = true;
+  printReady = true;              // until afterprint: Safari's print() returns before beforeprint fires
   window.print();
-  printReady = false;
 }
 // Built afresh every time: the club's name and logo, the run's look and hidden props are not part
 // of the stage, so an unchanged stage may still print differently.
@@ -334,6 +333,7 @@ window.addEventListener("beforeprint", () => {
   if (printReady) return;                                         // Print (or Print the match) built it
   renderPrint(document.getElementById("print"), editor.stage(), snapshot(), { club: loadClub() });
 });
+window.addEventListener("afterprint", () => { printReady = false; });
 
 // While Shooter's eye looks from the start ("start") or a shooting position, that marker (with its
 // man) and the selection helpers are hidden, as they would sit right round the camera; walking from
@@ -577,9 +577,8 @@ const projects = createProjects({
     const root = document.getElementById("print");
     renderMatchPrint(root, match, now, { club: loadClub() });
     await imagesReady(root);                 // the club logo on every page, loaded before the dialog
-    printReady = true;
+    printReady = true;                       // until afterprint (see printBrief)
     window.print();
-    printReady = false;
   },
   currentId: () => (blankStage.on ? null : editor.stage().id),
   onOpen: openProject,

@@ -44,10 +44,10 @@ export function validateStage(json) {
     return v;
   };
 
+  // A whole number: a fractional one (from an older file) is rounded, not refused.
   const int = (v, path, min, max) => {
     const n = num(v, path, min, max);
-    if (isNum(v) && !Number.isInteger(v)) err(path, "must be a whole number");
-    return n;
+    return isNum(n) ? Math.min(max, Math.max(min, Math.round(n))) : n;
   };
 
   if (json.schema !== SCHEMA_VERSION) err("schema", `unsupported version ${JSON.stringify(json.schema)}`);
@@ -177,7 +177,8 @@ export function validateStage(json) {
   const b = isObj(json.briefing) ? json.briefing : (err("briefing", "missing"), {});
   const briefing = {};
   for (const k of BRIEFING_TEXT) briefing[k] = str(b[k] ?? "", `briefing.${k}`, LIMITS.text);
-  if (!STAGE_TYPES.includes(briefing.stageType)) err("briefing.stageType", `must be one of ${STAGE_TYPES.map((t) => JSON.stringify(t)).join(", ")}`);
+  // Only the editor's own course types; anything else (an older import) is cleared, so the stage still opens.
+  if (!STAGE_TYPES.includes(briefing.stageType)) briefing.stageType = "";
   briefing.stageNumber = int(b.stageNumber ?? 1, "briefing.stageNumber", 0, 999);
   // A fixed drill's round count (the library's drills); left out (or null), the rounds are counted from the stage.
   if (b.rounds !== undefined && b.rounds !== null) briefing.rounds = int(b.rounds, "briefing.rounds", 1, 999);

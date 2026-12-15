@@ -160,16 +160,34 @@ test("(17) a label typed by hand is kept when the card count changes", () => {
   assert.equal(ed.stage().objects[0].label, "A");
 });
 
-test("(18) imported briefing: stage type from the list, whole numbers for stage number and rounds", () => {
+test("(17) a card count change never gives two props the same number when one is typed by hand", () => {
+  let s = createStage();
+  const a = addObject(s, "paper-ipsc", [0, 10]); s = a.stage;
+  const b = addObject(s, "paper-ipsc", [2, 10]); s = b.stage;
+  s = addObject(s, "paper-ipsc", [4, 10]).stage;
+  const ed = createEditor({ stage: s });
+  ed.dispatch({ type: "setLabel", id: b.id, text: "T2" });
+  assert.deepEqual(labels(ed), ["T1", "T2", "T3"]);
+  ed.dispatch({ type: "setParams", id: a.id, params: { layout: "side-by-side" } });
+  const nums = [];
+  for (const l of labels(ed)) { const m = l.match(/^T(\d+)(?:–(\d+))?$/); for (let n = +m[1]; n <= +(m[2] ?? m[1]); n++) nums.push(n); }
+  assert.equal(new Set(nums).size, nums.length, `no number twice: ${labels(ed).join(", ")}`);
+  assert.equal(ed.stage().objects[1].label, "T2", "the typed label is kept");
+});
+
+test("(18) imported briefing: an unknown stage type or a fractional number is cleaned, never a reason to refuse the stage", () => {
+  // Stages saved before this check (imports, share links) must still open.
   const base = JSON.parse(JSON.stringify(createStage()));
   const withB = (patch) => validateStage({ ...base, briefing: { ...base.briefing, ...patch } });
-  assert.equal(withB({ stageType: "constructor" }).ok, false);
-  assert.equal(withB({ stageType: "Long" }).ok, true);
-  assert.equal(withB({ stageType: "" }).ok, true);
-  assert.equal(withB({ stageNumber: 2.5 }).ok, false);
-  assert.equal(withB({ stageNumber: 3 }).ok, true);
-  assert.equal(withB({ rounds: 7.5 }).ok, false);
-  assert.equal(withB({ rounds: 12 }).ok, true);
+  const odd = withB({ stageType: "constructor" });
+  assert.equal(odd.ok, true);
+  assert.equal(odd.stage.briefing.stageType, "");
+  assert.equal(withB({ stageType: "Long" }).stage.briefing.stageType, "Long");
+  assert.equal(withB({ stageNumber: 2.5 }).stage.briefing.stageNumber, 3);
+  assert.equal(withB({ stageNumber: 3 }).stage.briefing.stageNumber, 3);
+  assert.equal(withB({ rounds: 7.4 }).stage.briefing.rounds, 7);
+  assert.equal(withB({ rounds: 12 }).stage.briefing.rounds, 12);
+  assert.equal(withB({ stageNumber: "x" }).ok, false, "not a number at all is still an error");
   const cleared = withB({ rounds: null });
   assert.equal(cleared.ok, true);
   assert.equal(Object.hasOwn(cleared.stage.briefing, "rounds"), false);
