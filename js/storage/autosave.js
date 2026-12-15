@@ -37,3 +37,13 @@ export function createAutosave({ store, getStage, delay = 600, now = () => Date.
     get exportedAt() { return exportedAt; },
   };
 }
+
+/**
+ * The save alert's text and tone for an autosave outcome ("saved" or "error"). memory: the store
+ * only keeps things in memory; blocked: because another tab of the app holds the database open.
+ */
+export function saveStatusText(kind, { memory = false, blocked = false } = {}) {
+  if (kind === "saved" && memory && blocked) return { text: "Not saved: close the app's other tabs, then reload", tone: "lg-warn" };
+  if (kind === "saved") return memory ? { text: "Not saved: this browser blocks storage", tone: "lg-warn" } : { text: "Saved", tone: "lg-ok" };
+  return { text: "Not saved: storage error", tone: "lg-bad" };
+}

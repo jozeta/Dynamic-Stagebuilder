@@ -131,6 +131,8 @@ export function createEyeSteps({ editor, rig, bar, onViewing = () => {}, walking
       index = i; at = i; box.hidden = false; go({ walk: false });
     },
     update() { if (!box.hidden) describe(list()); },
+    /** True while Shooter's eye is on (its bar is shown). */
+    get on() { return !box.hidden; },
     hide() { stopRun(); rig.stopWalk(); box.hidden = true; pad.hidden = true; onViewing(null); onState({ on: false }); },
     /** After a reload: Shooter's eye back on at `at` (a position id or "start"); the camera is already there. */
     restore(atId) {

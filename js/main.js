@@ -23,12 +23,12 @@ import { attachShortcuts } from "./ui/shortcuts.js";
 import { createAbout } from "./ui/about.js";
 import { createBriefing } from "./ui/briefing.js";
 import { createSettings } from "./ui/settings.js";
-import { renderPrint, renderMatchPrint } from "./ui/print.js";
+import { renderPrint, renderMatchPrint, imagesReady } from "./ui/print.js";
 import { h, icon } from "./ui/dom.js";
 import { createStage, newStage } from "./model/stage.js";
 import { validateStage } from "./model/schema.js";
 import { openStore, memoryStore } from "./storage/db.js";
-import { decodeShare, encodeShare, encodeView, shareHash, viewHash, MAX_LINK } from "./storage/share.js";
+import { decodeShare, linkFor } from "./storage/share.js";
 import { cleanMatch, briefingFor, dropStageEverywhere } from "./model/match.js";
 import { projectRecord, sortProjects, nextProjectAfterDelete, upgradeRecord } from "./storage/projects.js";
 import { exportFileName, stageToJson, matchToJson, matchFileName } from "./storage/files.js";
@@ -50,7 +50,9 @@ import { createAnimator } from "./render/animate.js";
 import { fadeFigures } from "./render/figure-fade.js";
 import { createSeeThrough } from "./render/see-through.js";
 import { createSurroundings } from "./ui/surroundings.js";
-import { takeBuildingPieces } from "./model/surroundings.js";
+import { createMineApi } from "./ui/mine-api.js";
+import { createBlankStage } from "./ui/blank-stage.js";
+import { trackPresets } from "./ui/camera-presets.js";
 import { libraryStage, STAGE_LIBRARY } from "./model/stage-library.js";
 import { loadHidden, saveHidden, loadView, saveView, loadWalkSpeed, saveWalkSpeed, loadRunLook, saveRunLook, loadShapes, saveShapes, loadClub, saveClub } from "./ui/prefs.js";
 import { withRunPart } from "./model/run-look.js";
@@ -64,7 +66,7 @@ import { sightFrom, safetyRings } from "./model/safety.js";
 import { eyeHeight } from "./model/positions.js";
 import { createContextMenu } from "./ui/context-menu.js";
 import { createLayers } from "./ui/layers.js";
-import { createAutosave } from "./storage/autosave.js";
+import { createAutosave, saveStatusText } from "./storage/autosave.js";
 import { newId } from "./model/id.js";
 
 const canvas = document.getElementById("viewport");
@@ -88,6 +90,7 @@ function showViewportError(err) {
 }
 const view = createStageView(engine.groups.stage, { labelFactory: createLabel });
 const rig = createCameraRig(engine, canvas);
+const presets = trackPresets(rig);               // which camera preset button shows as pressed
 let speed = loadWalkSpeed();                     // Shooter's eye walking speed (per browser)
 let viewLink = null;               // a view link's stage on screen, read-only (openView)
 let runLook = loadRunLook();                     // how the shooter's run is drawn (per browser)
@@ -271,7 +274,7 @@ function updateHint(state) {
       h("button", { type: "button", class: "lg-btn", disabled: !state.measures.length, onclick: () => editor.dispatch({ type: "clearMeasures" }), text: "Clear" }),
       h("button", { type: "button", class: "lg-btn lg-btn-primary", onclick: () => editor.dispatch({ type: "cancel" }), text: "Done" })];
   }
-  else if (noStage) nodes = null;                    // the grey cover with its button says it
+  else if (blankStage.on) nodes = null;                    // the grey cover with its button says it
   else if (!stage.objects.length && !stage.lines.length) nodes = [h("span", { text: "Empty stage. Pick a prop on the left, then tap the ground to place it." })];
   hint.hidden = !nodes;
   if (nodes) hint.replaceChildren(...nodes);
@@ -282,7 +285,13 @@ function updateHint(state) {
 function snapshot() {
   if (!canvas.clientWidth || !canvas.clientHeight) return null;   // hidden (already in print layout): no picture
   const view = rig.getView();                 // position, target and lens (Shooter's eye has its own)
+  const presetWas = presets.active;
   const helperWas = engine.groups.helper.visible;
+  // From Shooter's eye the marker it stands on (the start figure, a shooting position) is hidden;
+  // the printed overview shows it.
+  const viewingWas = viewingList;
+  viewingList = [];
+  applyVisibility();
   engine.groups.helper.visible = false;
   seeThrough.clear();                          // the printed picture shows every prop solid
   rig.preset("iso", editor.stage());
@@ -295,23 +304,23 @@ function snapshot() {
   const url = canvas.toDataURL("image/jpeg", 0.92);    // much smaller than PNG, so it loads in time
   engine.renderer.setPixelRatio(ratio);
   engine.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+  viewingList = viewingWas;
+  applyVisibility();
   engine.groups.helper.visible = helperWas;
   rig.setView(view, { keepWalk: true });     // a Play run walking on keeps walking
+  presets.set(presetWas);                    // the camera is back where it was: so is its pressed button
   engine.requestRender();
   return url;
 }
-// A read-only view link (#view=…) for a stage (Copy view link).
-const viewUrlOf = async (stage) => `${location.origin}${location.pathname}#${viewHash}${await encodeView(stage)}`;
+// A share link (#stage=…) or read-only view link (#view=…) for the open stage; too large: an error.
+const appUrl = () => `${location.origin}${location.pathname}`;
 // The brief is built, and its 3D image fully decoded, before the print dialog opens: a large image
 // that is still loading prints as a blank page 2. ⌘P / Ctrl+P (beforeprint) builds it too.
 let printReady = false;
-let printedStage = null;           // the stage the brief was last built from
 async function buildPrint() {
   const root = document.getElementById("print");
-  printedStage = editor.stage();
-  renderPrint(root, printedStage, snapshot(), { club: loadClub() });
-  const img = root.querySelector(".print-3d img");
-  try { await img?.decode(); } catch { /* print without it rather than not at all */ }
+  renderPrint(root, editor.stage(), snapshot(), { club: loadClub() });
+  await imagesReady(root);                   // the 3D view and the club logo (one that fails prints without it)
 }
 async function printBrief() {
   await buildPrint();
@@ -319,10 +328,11 @@ async function printBrief() {
   window.print();
   printReady = false;
 }
+// Built afresh every time: the club's name and logo, the run's look and hidden props are not part
+// of the stage, so an unchanged stage may still print differently.
 window.addEventListener("beforeprint", () => {
-  if (printReady || printedStage === editor.stage()) return;      // already built for this stage
-  printedStage = editor.stage();
-  renderPrint(document.getElementById("print"), printedStage, snapshot(), { club: loadClub() });
+  if (printReady) return;                                         // Print (or Print the match) built it
+  renderPrint(document.getElementById("print"), editor.stage(), snapshot(), { club: loadClub() });
 });
 
 // While Shooter's eye looks from the start ("start") or a shooting position, that marker (with its
@@ -384,24 +394,38 @@ function setStatus(text, tone = "lg-ok") {
   requestAnimationFrame(() => status.classList.add("is-shown"));
   if (ok) statusTimer = setTimeout(hideStatus, 2500);             // "Saved" goes away by itself
 }
+let storageBlocked = false;        // another tab of the app holds the database (openStore's BlockedError)
 function onSaveStatus(kind, err) {
   if (kind === "saving") return;                                  // only the outcome is worth showing
-  else if (kind === "saved") setStatus(store.memory ? "Not saved: this browser blocks storage" : "Saved", store.memory ? "lg-warn" : "lg-ok");
-  else { console.error(err); setStatus("Not saved: storage error", "lg-bad"); }
+  if (kind !== "saved") console.error(err);
+  const { text, tone } = saveStatusText(kind, { memory: Boolean(store.memory), blocked: storageBlocked });
+  setStatus(text, tone);
 }
-function scheduleSave() { if (viewLink) return; if (noStage) { claimBlank(); return; } autosave?.schedule(); }
+function scheduleSave() { if (viewLink) return; if (blankStage.on) { blankStage.claim(); return; } autosave?.schedule(); }
 
 // No stage open (Close stage / Close match): an empty, unsaved stage on screen. Nothing on it is
 // saved by itself; the first change asks for a name and makes it a project (Cancel clears it again).
 const NONE = "none";
-let noStage = false, blank = null, claiming = false;
+const blankStage = createBlankStage({
+  getStage: () => editor.stage(),
+  askName: () => askName({ title: "Name this stage", value: "" }),
+  rename: (name) => editor.dispatch({ type: "rename", name }),
+  close: () => closeStage(),
+  keep: async (stage) => {
+    await store.put(projectRecord(stage, { now: Date.now() }));
+    autosave.markSaved(stage);
+    remember(stage.id);
+    render(editor.state);
+  },
+  markSaved: (stage) => autosave.markSaved(stage),
+});
 async function closeStage(kind = null, matchName = "") {
-  const name = noStage ? "" : editor.stage().name || "The stage";
+  const name = blankStage.on ? "" : editor.stage().name || "The stage";
   await saveNow();
-  noStage = true;
-  blank = createStage({ name: "" });
-  editor.dispatch({ type: "load", stage: blank });
-  blank = editor.stage();
+  blankStage.start();
+  editor.dispatch({ type: "load", stage: createStage({ name: "" }) });
+  const blank = editor.stage();
+  blankStage.start(blank);
   autosave.markSaved(blank);
   remember(NONE);
   rig.preset("iso", blank);
@@ -412,23 +436,6 @@ async function closeStage(kind = null, matchName = "") {
   // Say what was closed (a green alert in the view).
   if (kind === "match") notify(`${matchName || "The match"} saved and closed`);
   else if (kind === "stage" && name) notify(`${name} saved and closed`);
-}
-async function claimBlank() {
-  if (claiming || editor.stage() === blank) return;
-  // Only building something (a prop, a line, the start) makes it a stage; settings, light or the
-  // camera changing on the empty screen don't.
-  const st = editor.stage();
-  if (!st.objects.length && !st.lines.length && !st.start) { blank = st; autosave.markSaved(st); return; }
-  claiming = true;
-  const name = await askName({ title: "Name this stage", value: "" });
-  claiming = false;
-  if (!name) { await closeStage(); return; }          // not kept: back to an empty screen
-  editor.dispatch({ type: "rename", name });
-  noStage = false;
-  await store.put(projectRecord(editor.stage(), { now: Date.now() }));
-  autosave.markSaved(editor.stage());
-  remember(editor.stage().id);
-  render(editor.state);
 }
 // New stage (Projects, or the empty screen's button): asks for its name; Cancel makes none.
 async function newStageFlow() {
@@ -451,7 +458,8 @@ async function openProject(id) {
   const rec = await store.get(id);
   const r = rec ? validateStage(rec.stage) : { ok: false };
   if (!r.ok) { setStatus("That project could not be read", "lg-bad"); return false; }
-  noStage = false;                           // before loading, so the view and title draw the stage
+  await leaveView({ open: false });          // opened from a view link's screen (a match, a new stage): editable again
+  blankStage.leave();                        // before loading, so the view and title draw the stage
   editor.dispatch({ type: "load", stage: r.stage });
   settings?.refresh();                       // an open Settings panel shows this stage's surroundings
   autosave.markSaved(editor.stage(), rec.exportedAt ?? null);
@@ -525,6 +533,7 @@ const bermDrawer = (() => {
 onEarthLoaded(() => engine.requestRender());           // a berm's ground textures arrived
 
 let dock = null;                   // the side panels' dock (Låda Glass), set up below
+let savingCopy = false;            // Save a copy (of a view link's stage) is at work
 // The open stage in the left panel (Projects tab): its settings, statistics and briefing button.
 const stageSettings = h("div", { class: "lg-stack stage-settings" });
 const stageBox = h("div", { class: "lg-stack stage-box" }, [
@@ -565,20 +574,24 @@ const projects = createProjects({
   // Print a match: a cover page, then each stage's brief page (the open stage as it is now).
   onPrintMatch: async (match, stages) => {
     const now = stages.map((st) => (st.id === editor.stage().id ? editor.stage() : st));
-    renderMatchPrint(document.getElementById("print"), match, now, { club: loadClub() });
-    printedStage = null;
+    const root = document.getElementById("print");
+    renderMatchPrint(root, match, now, { club: loadClub() });
+    await imagesReady(root);                 // the club logo on every page, loaded before the dialog
     printReady = true;
     window.print();
     printReady = false;
   },
-  currentId: () => (noStage ? null : editor.stage().id),
+  currentId: () => (blankStage.on ? null : editor.stage().id),
   onOpen: openProject,
   onCloseStage: closeStage,
   onModeChange: () => updateBlankCover(),
   onDuplicate: async (id) => {
     await saveNow();
     const rec = upgradeRecord(await store.get(id));
-    if (rec) await store.put(projectRecord({ ...rec.stage, id: newId(), name: `${rec.stage.name} (copy)`.slice(0, 120) }, { now: Date.now() }));
+    if (!rec) return null;
+    const copy = { ...rec.stage, id: newId(), name: `${rec.stage.name} (copy)`.slice(0, 120) };
+    await store.put(projectRecord(copy, { now: Date.now() }));
+    return copy.id;                          // the panel puts it in the folder it shows
   },
   onDelete: async (id) => {
     const open = id === editor.stage().id;
@@ -596,19 +609,22 @@ const projects = createProjects({
   },
   onImport: (stage) => addProject(stage),
   // A share link for the open stage: the stage itself is in the link (after the #).
-  onShareLink: async () => {
-    const code = await encodeShare(editor.stage());
-    if (code.length > MAX_LINK) return { ok: false, error: "This stage is too large for a link. Export a file instead." };
-    return { ok: true, url: `${location.origin}${location.pathname}#${shareHash}${code}` };
-  },
-  // A read-only view link for the open stage.
-  onViewLink: async () => { try { return { ok: true, url: await viewUrlOf(editor.stage()) }; } catch { return { ok: false, error: "This browser can't make a view link." }; } },
-  // A view link's stage: saved as a new project to edit, or left (back to what was open).
+  onShareLink: () => linkFor(editor.stage(), { base: appUrl() }),
+  // A read-only view link for the open stage (the same size limit: a longer one could not be opened).
+  onViewLink: async () => { try { return await linkFor(editor.stage(), { view: true, base: appUrl() }); } catch { return { ok: false, error: "This browser can't make a view link." }; } },
+  // A view link's stage: saved as a new project to edit, or left (back to what was open). Once only,
+  // however often the button is pressed while it works.
   onSaveCopy: async () => {
-    const st = { ...editor.stage(), id: newId() };
-    await leaveView({ open: false });
-    await addProject(st);
-    notify(`Saved "${st.name}" as a new project.`, "ok");
+    if (!viewLink || savingCopy) return;
+    savingCopy = true;
+    try {
+      const st = { ...editor.stage(), id: newId() };
+      await leaveView({ open: false });
+      await addProject(st);
+      notify(`Saved "${st.name}" as a new project.`, "ok");
+    } finally {
+      savingCopy = false;
+    }
   },
   onLeaveView: () => leaveView(),
   // Back up everything: every saved record (the open stage saved first), plan images as data URLs.
@@ -694,11 +710,11 @@ const blankCover = h("div", { class: "blank-cover", hidden: true }, [
 ]);
 document.querySelector(".viewport-wrap").append(blankCover);
 function updateBlankCover() {
-  blankCover.hidden = !noStage;
-  if (noStage) blankCover.querySelector(".blank-cover-label").textContent = projects?.matchContext() ? "Create new stage within this match" : "Create new stage";
+  blankCover.hidden = !blankStage.on;
+  if (blankStage.on) blankCover.querySelector(".blank-cover-label").textContent = projects?.matchContext() ? "Create new stage within this match" : "Create new stage";
 }
 updaters.push(updateBlankCover);
-updaters.push((state) => { const name = noStage ? "No stage open" : state.history.present.name || "Untitled stage"; if (stageTitle.textContent !== name) stageTitle.textContent = name; requestAnimationFrame(placeStageTitle); });
+updaters.push((state) => { const name = blankStage.on ? "No stage open" : state.history.present.name || "Untitled stage"; if (stageTitle.textContent !== name) stageTitle.textContent = name; requestAnimationFrame(placeStageTitle); });
 new ResizeObserver(() => placeStageTitle()).observe(document.querySelector(".viewport-wrap"));
 // Turning the view (left drag on empty ground, one finger) with something selected turns it round
 // the selection: the pivot glides onto it as the drag starts. Dragging a prop doesn't move the camera.
@@ -710,7 +726,7 @@ rig.controls.addEventListener("start", () => setTimeout(() => {
 }, 0));
 updaters.push(
   createToolbar(document.getElementById("toolbar"), {
-    editor, rig, onAbout: () => about.open(), onHelp: () => help.open(), onBriefing: () => briefing.open(), onPrint: () => printBrief(),
+    editor, rig, presets, onAbout: () => about.open(), onHelp: () => help.open(), onBriefing: () => briefing.open(), onPrint: () => printBrief(),
     onSettings: () => settings.open(), onViewing: viewingFrom, walking: () => animator.playing(),
     onEyeState: (st) => { try { localStorage.setItem(`dsb:eye:${editor.stage().id}`, JSON.stringify(st)); } catch { /* private mode */ } },
   }),
@@ -795,30 +811,12 @@ folds.inspector = fold("inspector");
 briefing = createBriefing({ editor });
 // Your own surroundings (templates in this browser); the store is ready once projects have opened.
 let mine = null;
-const mineApi = {
-  list: () => mine?.list() ?? [],
-  get: (id) => mine?.get(id) ?? null,
-  newFromPlan: () => mine?.newFromPlan() ?? Promise.resolve(null),
-  editPlan: async (id) => { const ok = await mine?.editPlan(id); if (ok) { surroundingsVersion++; render(editor.state); } return ok; },     // rebuild the drawn walls
-  hasImage: (id) => mine?.hasImage(id) ?? false,
-  update: (id, patch) => mine?.update(id, patch),
-  remove: (id) => mine?.remove(id),
-  // Save: the building pieces leave the stage (one undo step) and join the template.
-  async savePieces(id) {
-    const t = mine?.get(id);
-    if (!t) return;
-    const { pieces } = takeBuildingPieces(editor.stage());
-    await mine.update(id, { pieces: [...t.pieces, ...pieces] });
-    editor.dispatch({ type: "takeBuilding" });
-  },
-  // Edit: the template's pieces come back onto the stage as ordinary props.
-  async editPieces(id) {
-    const t = mine?.get(id);
-    if (!t) return;
-    editor.dispatch({ type: "putBackBuilding", pieces: t.pieces });
-    await mine.update(id, { pieces: [] });
-  },
-};
+const mineApi = createMineApi({
+  getMine: () => mine,
+  editor,
+  viewing: () => Boolean(viewLink),          // a view link changes none of your templates
+  onPlanChanged: () => { surroundingsVersion++; render(editor.state); },
+});
 settings = createSettings({
   mine: mineApi,
   editor,
@@ -846,7 +844,7 @@ render(editor.state);
 document.getElementById("boot-state")?.remove();
 // Remember the camera (per project, in this browser) a moment after it stops moving, and on leaving.
 let viewTimer = 0, viewReady = false;
-const keepView = () => { if (viewReady && !noStage && !viewLink) saveView(editor.stage().id, rig.getView()); };
+const keepView = () => { if (viewReady && !blankStage.on && !viewLink) saveView(editor.stage().id, rig.getView()); };
 rig.controls.addEventListener("change", () => { clearTimeout(viewTimer); viewTimer = setTimeout(keepView, 400); });
 addEventListener("pagehide", keepView);
 rig.preset("iso", editor.stage());
@@ -857,7 +855,7 @@ rig.preset("iso", editor.stage());
 async function openView(stage) {
   await saveNow();                           // the project that was open is saved first
   viewLink = stage;
-  noStage = false;
+  blankStage.leave();
   editor.setReadOnly(false);
   editor.dispatch({ type: "load", stage });
   editor.setReadOnly(true);
@@ -867,6 +865,7 @@ async function openView(stage) {
   document.getElementById("toolbar")?.eyeSteps?.hide();
   settings?.refresh();
   if (dock && (dock.active("props") || dock.active("stage"))) dock.activate("projects");
+  projects?.leaveMatches();                  // a match page left open would sit beside the view
   await projects?.setViewing({ name: stage.name });
 }
 // In the inspector while viewing: why there are no fields (CSS shows it only then).
@@ -892,6 +891,7 @@ async function openSharedLink() {
   if (!shared.ok) { notify(shared.error, "bad"); return false; }
   if (shared.view) { await openView(shared.stage); notify(`Viewing "${shared.stage.name}" read-only. Save a copy to change it.`, "ok"); return true; }
   await leaveView({ open: false });
+  projects?.leaveMatches();                  // the panel shows the new stage, not a match page left open
   await addProject(shared.stage);
   notify(`Opened the shared stage "${shared.stage.name}" as a new project.`, "ok");
   return true;
@@ -899,10 +899,11 @@ async function openSharedLink() {
 
 // Open the last project, else the newest, else save the example stage as the first project.
 (async () => {
-  try { store = await openStore({ beforeClose: () => autosave?.flush() }); } catch (err) { console.warn(err); store = memoryStore(); }
+  try { store = await openStore({ beforeClose: () => autosave?.flush() }); } catch (err) { console.warn(err); storageBlocked = err?.name === "BlockedError"; store = memoryStore(); }
   mine = createSurroundings({ store: store.surroundings, onChange: () => { surroundingsVersion++; render(editor.state); } });
   try { await mine.load(); surroundingsVersion++; } catch (err) { console.warn(err); }
-  autosave = createAutosave({ store, getStage: () => editor.stage(), onStatus: onSaveStatus, skip: () => Boolean(viewLink) });
+  // Nothing is written for a view link, the empty screen, or a stage still being named.
+  autosave = createAutosave({ store, getStage: () => editor.stage(), onStatus: onSaveStatus, skip: () => Boolean(viewLink) || blankStage.holdsSaves });
   autosave.markSaved(editor.stage());   // the example stage on screen is not a project until chosen below
   const all = sortProjects(await store.list());
   const last = recall();

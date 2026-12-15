@@ -201,3 +201,8 @@ export function renderMatchPrint(root, match, stages, { club = null } = {}) {
   const pages = stages.map((st) => { const el = h("div", { class: "print-stage" }); renderPrint(el, st, null, { threeD: false, setup: false, distances: false, club }); return el; });
   root.replaceChildren(cover, ...pages);
 }
+
+/** Every image in the print root decoded (a logo or the 3D view still loading prints blank). */
+export async function imagesReady(root) {
+  await Promise.allSettled([...root.querySelectorAll("img")].map((img) => img.decode()));
+}
