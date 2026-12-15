@@ -4,6 +4,41 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 ## Unreleased
 
+Fixes from a bug check:
+
+- View links: Settings → My surroundings can no longer change or delete your saved surroundings
+  while viewing a shared stage; the matches list is hidden there, and opening any project leaves
+  the view. No rotate ring or move arrows on a read-only stage. A view link too large to open is
+  refused like a share link.
+- Rule checks: a no-shoot alone no longer counts as paper for the plates-only rule (4.3.3.3);
+  steel distance and fault lines near steel are measured to the nearest plate, not the prop's
+  middle. Fixed-round drills score 5 points a round (El Presidente: 60). Their round count can be
+  cleared. Three library stages that failed their own checks are corrected (High Noon Duel gets a
+  paper target per lane, Porch Start's fault lines move back, Barricade Standard is 24 rounds).
+- Editing: Duplicate works like copy and paste (route points move with the copy, activator links
+  stay inside it). An x- or z-only drag no longer shifts selected lines on the other axis.
+  Changing a target's card count or a mover's targets renumbers in place, with no gap. Mirror and
+  a smaller bay keep lines and route points on the floor. Clicking the rotate ring without turning
+  changes nothing, and a turn snaps from where it started.
+- Touch: a long press opens the menu without also placing a prop or adding a point.
+- A hidden route can't be tapped or dragged; hidden groups are left out of the alignment guides;
+  the move cursor and hover colour no longer stick after Esc.
+- The empty screen: naming a new stage asks once, and switching tabs while naming it no longer
+  saves an untitled project.
+- Printing: ⌘P always prints the current brief (club name and logo included); the printed 3D view
+  shows the start figure and shooting positions from Shooter's eye; a match print waits for the
+  club logo; the camera buttons show which view is on, also after printing.
+- Projects: Duplicate inside a folder puts the copy in that folder; Save a copy can't be doubled
+  by a double-click; a share link leaves an open match page; a match print uses the renumbered
+  stages; a backup with two folders of the same id keeps both. When another tab blocks storage,
+  the message says to close it.
+- The printed map's grid lines up with the app's grid. Imported stages with an unknown stage
+  type or a fractional number are cleaned instead of refused.
+- Performance: the surroundings free all their textures (the Outdoor ground's photo maps, the sky
+  reflection) when rebuilt, and berm plants their buffers; shared materials are kept. Rain and snow
+  are only recomputed when they move, and the wind sways only plants, not stones. Props that move
+  during Play turn see-through when they come in the way.
+
 ## 0.15.0 (2026-11-29)
 
 - See-through props: with something selected, any prop standing between the camera and it (a
