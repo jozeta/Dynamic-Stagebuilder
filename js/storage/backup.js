@@ -95,13 +95,18 @@ export function parseBackup(text, { maxBytes = MAX_BYTES, now = Date.now() } = {
 
   const cleanFolders = list(json.folders).map(cleanFolder);
   skipped += cleanFolders.filter((f) => !f).length;
-  const folderIds = new Map(cleanFolders.filter(Boolean).map((f) => [f.id, newId()]));
+  // Every folder gets its own new id, even two that shared one in the file (a hand-edited or damaged
+  // backup): both come back rather than one silently swallowing the other. Links to the shared id
+  // (a parent) follow the first of them.
+  const newFolderIds = cleanFolders.filter(Boolean).map(() => newId());
+  const folderIds = new Map();
+  cleanFolders.filter(Boolean).forEach((f, i) => { if (!folderIds.has(f.id)) folderIds.set(f.id, newFolderIds[i]); });
   const key = (k) => {
     const [kind, old] = [k.slice(0, k.indexOf(":")), k.slice(k.indexOf(":") + 1)];
     const map = kind === "stage" ? stageIds : matchIds;
     return map.has(old) ? `${kind}:${map.get(old)}` : null;
   };
-  const folders = cleanFolders.filter(Boolean).map((f) => ({ ...f, id: folderIds.get(f.id), parent: folderIds.get(f.parent) ?? null, items: f.items.map(key).filter(Boolean) }));
+  const folders = cleanFolders.filter(Boolean).map((f, i) => ({ ...f, id: newFolderIds[i], parent: folderIds.get(f.parent) ?? null, items: f.items.map(key).filter(Boolean) }));
   // Folders whose parents loop back to them would be reachable from nowhere: the loop's folder is
   // moved to the top level.
   const byId = new Map(folders.map((f) => [f.id, f]));

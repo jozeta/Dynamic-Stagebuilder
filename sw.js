@@ -63,7 +63,7 @@ const FILES = [
   "js/ui/inspector.js",
   "js/ui/library.js",
   "js/ui/print.js",
-  "js/ui/projects.js", "js/ui/eye-steps.js", "js/ui/surroundings.js", "js/ui/help.js", "js/model/help-content.js",
+  "js/ui/projects.js", "js/ui/eye-steps.js", "js/ui/mine-api.js", "js/ui/blank-stage.js", "js/ui/camera-presets.js", "js/ui/surroundings.js", "js/ui/help.js", "js/model/help-content.js",
   "js/ui/settings.js",
   "js/ui/shortcuts.js",
   "js/ui/stats.js", "js/ui/rule-checks.js", "js/model/rule-checks.js", "js/model/club.js", "js/model/compact.js", 

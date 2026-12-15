@@ -221,7 +221,13 @@ export function createProjects({ panel, stageBox = null, docked = false, hide = 
   const viewActions = h("div", { class: "lg-stack view-actions", hidden: true }, [
     viewNote,
     h("div", { class: "proj-actions" }, [
-      h("button", { type: "button", class: "lg-btn lg-btn-primary", onclick: () => onSaveCopy() }, [icon("doc"), "Save a copy to edit"]),
+      // Off while it works: a second press would make a second copy.
+      h("button", { type: "button", class: "lg-btn lg-btn-primary", onclick: async (e) => {
+        const b = e.currentTarget;
+        if (b.disabled) return;
+        b.disabled = true;
+        try { await onSaveCopy(); } finally { b.disabled = false; }
+      } }, [icon("doc"), "Save a copy to edit"]),
       h("button", { type: "button", class: "lg-btn", onclick: () => onLeaveView() }, [icon("chevl"), "Leave the view"]),
     ]),
   ]);
@@ -245,7 +251,7 @@ export function createProjects({ panel, stageBox = null, docked = false, hide = 
     stageActions.hidden = m === "view";
     crumbs.hidden = m === "view";
     panel.classList.toggle("is-viewing", m === "view");
-    matches.box.hidden = m === "stage";
+    matches.box.hidden = m === "stage" || m === "view";      // a view link's screen offers Save a copy and Leave only
     stagesBox.hidden = m !== "none";
     foldersBox.hidden = m !== "none";
     libraryBox.hidden = m !== "none" || folderId !== null;          // the library is at the top only
@@ -413,7 +419,7 @@ export function createProjects({ panel, stageBox = null, docked = false, hide = 
       const nm = r.name || "Untitled stage";
       const normal = () => row.replaceChildren(info, h("div", { class: "row-icons" }, [
         r.id === id ? null : rowIcon("open", `Open ${nm}`, async () => { matches.leaveMatch(); matches.showList(); await onOpen(r.id); await fill(); }),
-        rowIcon("copy", `Duplicate ${nm}`, async () => { await onDuplicate(r.id); await fill(); }),
+        rowIcon("copy", `Duplicate ${nm}`, async () => { const id = await onDuplicate(r.id); if (id) await placeNew(`stage:${id}`); await fill(); }),
         moveIcon(row, `stage:${r.id}`, nm, () => normal()),
         rowIcon("trash", `Delete ${nm}`, () => confirm(), { danger: true }),
         infoB,
@@ -452,6 +458,8 @@ export function createProjects({ panel, stageBox = null, docked = false, hide = 
     /** New stage in that match: asks its name, adds it to the match, opens it. */
     /** A stage made elsewhere (the empty view's Create new stage) goes into the folder shown. */
     placeNew: (key) => placeNew(key),
+    /** Back to the lists, out of any match (a shared or viewed stage opened from a link). */
+    leaveMatches() { matches.showList(); matches.leaveMatch(); },
     async newStageInMatch() { const id = matches.inMatch ? matches.openId : matches.contextId; if (id) { await matches.newStageIn(id); await fill(); } },
   };
 }

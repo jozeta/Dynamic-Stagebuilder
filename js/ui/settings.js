@@ -218,6 +218,8 @@ export function createSettings({ editor, panel, docked = false, modal = panel.ta
     // Your own surroundings: pick one, make one from a plan, line up the plan, keep the building pieces.
     const myRows = [];
     if (mine && offersPlans(st.environment)) {          // not with Outdoor, Blueprint or Industrial
+      // A view link's stage may be looked at in your surroundings, but changes none of them.
+      const viewOnly = editor.readOnly;
       const curId = customId(st.environment);
       const pick = h("select", { class: "lg-select", id: "set-mine", onchange: (e) => { if (e.target.value) switchTo(e.target.value); else fill(); } }, [
         h("option", { value: "", text: mine.list().length ? "Choose…" : "None yet" }),
@@ -225,14 +227,15 @@ export function createSettings({ editor, panel, docked = false, modal = panel.ta
       ]);
       pick.value = curId ? customEnv(curId) : "";
       myRows.push(h("div", { class: "settings-row" }, [h("label", { for: "set-mine", text: "My surroundings" }), pick]),
-        h("div", { class: "lg-row settings-actions" }, [h("button", { type: "button", class: "lg-btn", onclick: async () => {
+        viewOnly ? null : h("div", { class: "lg-row settings-actions" }, [h("button", { type: "button", class: "lg-btn", onclick: async () => {
           const id = await mine.newFromPlan();
           if (id) d({ type: "setEnvironment", name: customEnv(id) });
           fill();
         } }, ["New from a plan…"])]));
       const t = curId && mine.get(curId);
-      if (curId && !t) myRows.push(h("p", { class: "lg-alert lg-alert-warn", text: "These surroundings aren't saved in this browser (the stage came from another device). Make them again from the plan here." }));
-      if (t) {
+      if (curId && !t) myRows.push(h("p", { class: "lg-alert lg-alert-warn", text: viewOnly ? "These surroundings aren't saved in this browser (the stage came from another device)." : "These surroundings aren't saved in this browser (the stage came from another device). Make them again from the plan here." }));
+      if (t && viewOnly) myRows.push(h("p", { class: "lg-muted hint-text", text: "Read-only view: your surroundings can't be changed here. Save a copy (in the left panel) to work on them." }));
+      else if (t) {
         const onStage = editor.stage().objects.filter((o) => BUILDING_TYPES.includes(o.type)).length;
         const nameIn = h("input", { class: "lg-input", id: "set-mine-name", maxlength: "60", value: t.name, onchange: async (e) => { await mine.update(t.id, { name: e.target.value }); fill(); } });
         myRows.push(h("div", { class: "settings-row" }, [h("label", { for: "set-mine-name", text: "Name" }), nameIn]));

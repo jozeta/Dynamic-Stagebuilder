@@ -63,3 +63,13 @@ async function decodeCode(code) {
   const text = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
   return parseStageFile(text);
 }
+
+/**
+ * A share link (or with view, a read-only view link) for a stage at `base` (the app's address):
+ * { ok, url }, or { ok: false, error } when the link would be too long to open again.
+ */
+export async function linkFor(stage, { view = false, base }) {
+  const code = view ? await encodeView(stage) : await encodeShare(stage);
+  if (code.length > MAX_LINK) return { ok: false, error: "This stage is too large for a link. Export a file instead." };
+  return { ok: true, url: `${base}#${view ? viewHash : shareHash}${code}` };
+}

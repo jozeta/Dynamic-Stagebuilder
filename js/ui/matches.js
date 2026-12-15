@@ -98,10 +98,17 @@ export function createMatches({ store, currentId, inFolder = () => true, rowExtr
 
 
   async function fillMatch(m) {
-    const records = await stageRecords();
-    const byId = new Map(records.map((r) => [r.id, r]));
-    // Stages deleted since: dropped from the match.
-    if (m.stageIds.some((id) => !byId.has(id))) { m = { ...m, stageIds: m.stageIds.filter((id) => byId.has(id)) }; await save(m); await syncBriefings(m); }
+    let records = await stageRecords();
+    let byId = new Map(records.map((r) => [r.id, r]));
+    // Stages deleted since: dropped from the match. The rest are renumbered in their briefings, so
+    // they are read again: Print and Export use these records.
+    if (m.stageIds.some((id) => !byId.has(id))) {
+      m = { ...m, stageIds: m.stageIds.filter((id) => byId.has(id)) };
+      await save(m); await syncBriefings(m);
+      records = await stageRecords();
+      byId = new Map(records.map((r) => [r.id, r]));
+      m = { ...m, stageIds: m.stageIds.filter((id) => byId.has(id)) };
+    }
     const sum = matchSummary(m, records.map((r) => r.stage));
     const current = currentId();
     // Drag a stage by its grip to another place: saved at once, every stage renumbered in its briefing.
