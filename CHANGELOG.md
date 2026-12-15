@@ -4,6 +4,8 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 ## Unreleased
 
+## 0.15.1 (2026-12-15)
+
 Fixes from a bug check:
 
 - View links: Settings → My surroundings can no longer change or delete your saved surroundings
