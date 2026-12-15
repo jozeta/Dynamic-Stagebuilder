@@ -16,6 +16,7 @@ import * as THREE from "three";
 import { canvasTexture, rng, hasDom } from "./common.js";
 import { heightAt } from "./terrain.js";
 import { grassCards } from "./ground.js";
+import { markShared } from "../materials.js";
 
 export const FOLIAGE_KINDS = ["mixed", "nordic", "desert", "savanna", "tropical", "none"];
 
@@ -483,6 +484,7 @@ function bushes(bay, r, mat, { count, shape, tint }) {
   });
   inst.castShadow = false;
   inst.receiveShadow = true;
+  inst.userData.sway = true;           // the wind bends it (weather.js)
   return inst;
 }
 // Where the trees stand: beyond the banks on both sides and behind the backstop.
@@ -546,7 +548,7 @@ const KINDS = {
 let shared = null;
 export function bushesAt(spots, seed = 9) {
   if (!spots.length) return null;
-  shared ??= materials();
+  if (!shared) { shared = materials(); for (const m of Object.values(shared)) markShared(m); }
   const r = rng(seed);
   const geo = bushGeometry(rng(53), { cards: 30, w: 1, h: 0.7 });
   const inst = new THREE.InstancedMesh(geo, shared.leafyBush, spots.length);

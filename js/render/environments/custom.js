@@ -32,7 +32,7 @@ function buildDrawing(drawing, plan) {
   const mat = (name) => {
     const base = getMaterial(name);
     if (op >= 1) return base;
-    if (!copies.has(name)) { const m = base.clone(); m.transparent = true; m.opacity = (base.transparent ? base.opacity : 1) * op; m.depthWrite = false; copies.set(name, m); }
+    if (!copies.has(name)) { const m = base.clone(); delete m.userData.shared; m.transparent = true; m.opacity = (base.transparent ? base.opacity : 1) * op; m.depthWrite = false; copies.set(name, m); }
     return copies.get(name);
   };
   g.userData.dispose = () => { for (const m of copies.values()) m.dispose(); };

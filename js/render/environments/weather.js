@@ -87,40 +87,50 @@ export function createWeather(bay, env) {
   const ground = { wet: 0, snow: 0 };
   const wrap = (v, lo, span) => lo + ((((v - lo) % span) + span) % span);
 
-  // The materials the weather changes: the surroundings' ground and plants (never the stage's props).
+  // The materials the weather changes: the surroundings' ground and its plants (marked
+  // userData.sway where they are built: grass cards and bushes, not the stones), never the stage's
+  // props (a berm's grass and bushes share module-level materials with the stage's berms).
   const shaded = () => {
     env.group.traverse((o) => {
       if (!o.isMesh || o.parent === group) return;
       for (const m of [].concat(o.material)) {
         if (!m) continue;
         if (o.userData.ground) groundShader(m);        // the surroundings' floor; stage props (a berm) stay as they are
-        else if (o.isInstancedMesh) swayShader(m);
+        else if (o.isInstancedMesh && o.userData.sway) swayShader(m);
       }
     });
   };
 
+  // The drops are worked out again only when the time or the settings changed (a paused view
+  // draws every frame without redoing up to 9000 drops and re-uploading them).
+  let drawnAt = null;                  // the time the drops were last placed for (null: settings changed)
   function tick(seconds) {
     U.uTime.value = seconds;                                   // the plants sway in any wind
     if (!group.visible || !state.n) return U.uSway.value > 0.01;
+    if (seconds === drawnAt) return true;
+    drawnAt = seconds;
     const [vx, vy, vz] = state.v;
     if (state.kind === "rain") {
       const p = rainGeo.attributes.position.array;
+      const sx = vx * STREAK, sy = vy * STREAK, sz = vz * STREAK;
       for (let i = 0; i < state.n; i++) {
-        const k = i * 4;
+        const k = i * 4, j = i * 6;
         const x = wrap(rainSeed[k] + vx * seconds, box.minX, W), y = wrap(rainSeed[k + 1] + vy * seconds, 0, HEIGHT), z = wrap(rainSeed[k + 2] + vz * seconds, box.minZ, D);
-        p.set([x, y, z, x - vx * STREAK, y - vy * STREAK, z - vz * STREAK], i * 6);
+        p[j] = x; p[j + 1] = y; p[j + 2] = z;
+        p[j + 3] = x - sx; p[j + 4] = y - sy; p[j + 5] = z - sz;
       }
       rainGeo.attributes.position.needsUpdate = true;
     } else {
       const p = snowGeo.attributes.position.array;
       for (let i = 0; i < state.n; i++) {
-        const k = i * 4, ph = snowSeed[k + 3];
+        const k = i * 4, j = i * 3, ph = snowSeed[k + 3];
         const flutter = Math.sin(seconds * 0.9 + ph) * 0.35;
-        p.set([wrap(snowSeed[k] + vx * seconds + flutter, box.minX, W), wrap(snowSeed[k + 1] + vy * seconds, 0, HEIGHT), wrap(snowSeed[k + 2] + vz * seconds + Math.cos(seconds * 0.7 + ph) * 0.3, box.minZ, D)], i * 3);
+        p[j] = wrap(snowSeed[k] + vx * seconds + flutter, box.minX, W);
+        p[j + 1] = wrap(snowSeed[k + 1] + vy * seconds, 0, HEIGHT);
+        p[j + 2] = wrap(snowSeed[k + 2] + vz * seconds + Math.cos(seconds * 0.7 + ph) * 0.3, box.minZ, D);
       }
       snowGeo.attributes.position.needsUpdate = true;
     }
-    U.uTime.value = seconds;
     return true;
   }
 
@@ -147,6 +157,7 @@ export function createWeather(bay, env) {
       const a = (deg * Math.PI) / 180;
       U.uWindDir.value.set(Math.sin(a), Math.cos(a));
       shaded();
+      drawnAt = null;                  // new kind, amount or wind: place the drops again
       tick(lastTime);
     },
     /** Move to where `seconds` of Play has brought it; true while something is falling. */

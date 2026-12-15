@@ -4,6 +4,7 @@
 // builders give their geometry metre texture coordinates), so the grain and weave are at true scale.
 import * as THREE from "three";
 import { rng } from "./environments/common.js";
+import { markShared } from "./materials.js";
 
 const hasDom = typeof document !== "undefined";
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -100,6 +101,6 @@ export function furnitureMaterial(name) {
   else if (kind === "glass") m = std({ color: 0xa9c4cc, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.4, depthWrite: false });
   else throw new Error(`Unknown furniture material: ${name}`);
   m.name = `furn-${name}`;
-  cache.set(name, m);
+  cache.set(name, markShared(m));
   return m;
 }

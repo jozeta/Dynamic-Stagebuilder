@@ -6,6 +6,7 @@
 // cards on the banks.
 import * as THREE from "three";
 import { rng } from "./common.js";
+import { markShared } from "../materials.js";
 import { heightAt, groundTone, heightToNormal, cavityAO, BERM, fbm, bankBlend } from "./terrain.js";
 
 const hasDom = typeof document !== "undefined";
@@ -342,6 +343,7 @@ export function grassCards(bay, { count = 7000, tones: toneList = ["#c9c08a", "#
   }
   mesh.count = placed;
   mesh.receiveShadow = true;
+  mesh.userData.sway = true;           // the wind bends it (weather.js)
   return mesh;
 }
 
@@ -360,6 +362,7 @@ export function earthMaterial(ground = "sand") {
   for (const t of Object.values(maps)) t.repeat?.set(PHOTO_TILE / TILE, PHOTO_TILE / TILE);    // UVs are in photo tiles
   const mat = new THREE.MeshStandardMaterial({ color: maps.map ? 0xffffff : pal.earth, roughness: 1, normalScale: new THREE.Vector2(0.9, 0.9), aoMapIntensity: 0.8, ...maps, vertexColors: true });
   mat.name = `berm-earth-${ground}`;
+  markShared(mat);                       // the stage's berms share it: never freed with the surroundings
   const control = { ground, regrade: null };
   loadPhotoMaps(mat, PHOTO_TILE, PHOTO_TILE, () => earthNotify?.(), control);
   earthMats.set(ground, mat);
@@ -370,7 +373,7 @@ export function earthMaterial(ground = "sand") {
 let grassMat = null;
 export function grassAt(spots, { seed = 5, scale = 1, tones: toneList = ["#c9c08a", "#a9ab68", "#8f9a58", "#bcae72", "#7f8a4a"] } = {}) {
   const r = rng(seed);
-  if (!grassMat) { const map = bladeTexture(); grassMat = new THREE.MeshStandardMaterial({ color: map ? 0xffffff : 0x8e9a56, map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95 }); }
+  if (!grassMat) { const map = bladeTexture(); grassMat = markShared(new THREE.MeshStandardMaterial({ color: map ? 0xffffff : 0x8e9a56, map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95 })); }
   const mesh = new THREE.InstancedMesh(crossedQuads(), grassMat, Math.max(1, spots.length));
   const tones = toneList.map((h) => new THREE.Color(h));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
