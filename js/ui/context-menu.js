@@ -158,7 +158,13 @@ export function createContextMenu({ editor, rig, onShooterEye = () => {} }) {
       if (e.pointerType !== "touch") return;
       start = { x: e.clientX, y: e.clientY };
       clearTimeout(timer);
-      timer = setTimeout(() => { if (start) prepare({ clientX: start.x, clientY: start.y, target: e.target }); }, LONG_PRESS_MS);
+      timer = setTimeout(() => {
+        if (!start) return;
+        // The press is the menu's now: tell the element's other listeners (the 3D view's picking)
+        // that letting go is not also a tap.
+        el.dispatchEvent(Object.assign(new Event("longpress"), { pointerId: e.pointerId }));
+        prepare({ clientX: start.x, clientY: start.y, target: e.target });
+      }, LONG_PRESS_MS);
     });
     const cancel = (e) => { if (!start || (e.type === "pointermove" && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 10)) return; clearTimeout(timer); start = null; };
     el.addEventListener("pointermove", cancel);

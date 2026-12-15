@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { sunFromLook, groundTone, gridTone } from "../../model/look.js";
 import { isDrawn, raisedHeight, RAISE } from "../../model/bay.js";
 import { gridOrigin } from "../../model/snap.js";
+import { TEXTURE_SLOTS } from "../materials.js";
 
 export const hasDom = typeof document !== "undefined";
 
@@ -87,13 +88,24 @@ export function sun(bay, color, intensity, from) {
   return light;
 }
 
+// Free a rebuilt group's GPU resources: geometries, instance buffers, materials and every texture
+// they use (each once). Shared materials (userData.shared: getMaterial()'s cache and the like, still
+// used by the stage's props) and their textures are left alone.
 export function disposeGroup(group) {
+  const mats = new Set(), keep = new Set(), textures = new Set();
   group.traverse((c) => {
     if (c.isInstancedMesh) c.dispose();      // frees the instance matrix and colour buffers
     c.geometry?.dispose();
-    const mats = Array.isArray(c.material) ? c.material : c.material ? [c.material] : [];
-    for (const m of mats) { m.map?.dispose(); m.dispose(); }
+    for (const m of [].concat(c.material ?? [])) if (m) mats.add(m);
   });
+  const texturesOf = (m) => TEXTURE_SLOTS.map((k) => m[k]).filter((t) => t?.isTexture);
+  for (const m of mats) if (m.userData.shared) for (const t of texturesOf(m)) keep.add(t);
+  for (const m of mats) {
+    if (m.userData.shared) continue;
+    for (const t of texturesOf(m)) if (!t.userData.shared && !keep.has(t)) textures.add(t);
+    m.dispose();
+  }
+  for (const t of textures) t.dispose();
 }
 
 // Apply the look settings (time of day, sun, ambient, shadows, haze, exposure) to an environment

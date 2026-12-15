@@ -11,6 +11,7 @@ const LABEL_GAP = 0.22;
 
 function disposeTree(obj) {
   obj.traverse((c) => {
+    if (c.isInstancedMesh) c.dispose();      // the instance matrix and colour buffers (a berm's plants)
     c.geometry?.dispose();
     if (c.userData.ownMaterial) { c.material.map?.dispose(); c.material.dispose(); }
   });

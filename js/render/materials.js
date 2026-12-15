@@ -608,12 +608,25 @@ for (const model of Object.keys(CAR_MODELS)) for (const [color, paint] of Object
   specs[`car-body-${model}-${color}`] = () => carBodyMat(paint, color === "rust", model);
 }
 
+// Materials (and their textures) made once and used by many props: marked so that freeing a rebuilt
+// group (the surroundings, environments/common.js disposeGroup) leaves them for the rest. A clone
+// copies the mark: clear it (`delete m.userData.shared`) on a copy that is the group's own.
+export const TEXTURE_SLOTS = ["map", "normalMap", "aoMap", "roughnessMap", "metalnessMap", "bumpMap", "alphaMap", "emissiveMap",
+  "displacementMap", "lightMap", "envMap", "specularMap", "gradientMap", "matcap", "clearcoatMap", "clearcoatNormalMap",
+  "clearcoatRoughnessMap", "sheenColorMap", "sheenRoughnessMap", "transmissionMap", "thicknessMap", "iridescenceMap",
+  "iridescenceThicknessMap", "anisotropyMap", "specularIntensityMap", "specularColorMap"];
+export function markShared(m) {
+  m.userData.shared = true;
+  for (const k of TEXTURE_SLOTS) if (m[k]?.isTexture) m[k].userData.shared = true;
+  return m;
+}
+
 export function getMaterial(name) {
   if (!cache.has(name)) {
     if (!specs[name]) throw new Error(`Unknown material: ${name}`);
     const m = specs[name]();
     if (!m.name) m.name = name;
-    cache.set(name, m);
+    cache.set(name, markShared(m));
   }
   return cache.get(name);
 }

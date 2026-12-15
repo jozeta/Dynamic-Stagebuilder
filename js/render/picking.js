@@ -9,12 +9,12 @@
 //   the move arrows (render/move-arrows.js): the cube drags it anywhere, an arrow along x or z only,
 //   the up arrow (props with a height) raises or lowers it.
 import * as THREE from "three";
-import { isLocked } from "../model/layers.js";
+import { isLocked, isHidden } from "../model/layers.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { groundPoint, createDragTracker } from "./ground.js";
 import { yawDegrees } from "./rotation.js";
 import { insertIndex } from "../model/route.js";
-import { rotationSnap } from "../model/snap.js";
+import { rotationSnap, snapAngle } from "../model/snap.js";
 import { sweepRadius } from "../model/rotation-sweep.js";
 import { dimensionsOf, liftParam } from "../model/props.js";
 import { createMoveArrows } from "./move-arrows.js";
@@ -22,6 +22,13 @@ import { createRotationSweep, createMoveGuide, createAlignGuides } from "./rotat
 import { moveOf, alignGuides } from "../model/move-guide.js";
 
 const TAP_PX = 6;
+
+/** Where the alignment guides can lead while `ids` are dragged: the other props that are drawn (not hidden, nor in a hidden group) and the start box. */
+export function alignTargets(stage, ids) {
+  const pts = stage.objects.filter((o) => !ids.includes(o.id) && !isHidden(stage, o) && Array.isArray(o.position)).map((o) => o.position);
+  if (stage.start && !ids.includes("start")) pts.push(stage.start.position);
+  return pts;
+}
 
 export function attachPicking({ engine, stageView, editor, cameraRig, canvas, onHover = () => {}, seeThrough = () => false }) {
   const { camera } = engine;
@@ -79,7 +86,10 @@ export function attachPicking({ engine, stageView, editor, cameraRig, canvas, on
   const v3 = new THREE.Vector3();
   function placeArrows() {
     const node = gizmo.object;
-    if (!node) { arrows.hide(); return; }
+    if (!node) {
+      if (arrows.visible) { arrows.hide(); canvas.style.setProperty("cursor", ""); }     // no move cursor left behind (Esc)
+      return;
+    }
     node.getWorldPosition(v3);
     const factor = v3.distanceTo(camera.position) * Math.min((1.9 * Math.tan((Math.PI * camera.fov) / 360)) / camera.zoom, 7);
     const id = editor.state.selection[0];
@@ -94,12 +104,6 @@ export function attachPicking({ engine, stageView, editor, cameraRig, canvas, on
   // …and a thin line to every other prop (or the start box) it is in line with, across or down range.
   const aligned = createAlignGuides();
   engine.groups.helper.add(aligned.group);
-  const othersThan = (ids) => {
-    const s = editor.stage();
-    const pts = s.objects.filter((o) => !ids.includes(o.id) && !o.hidden && Array.isArray(o.position)).map((o) => o.position);
-    if (s.start && !ids.includes("start")) pts.push(s.start.position);
-    return pts;
-  };
   let moving = null;       // { id, from } while a prop is dragged
   const placeOf = (id) => (id === "start" ? editor.stage().start : editor.stage().objects.find((x) => x.id === id));
   function showMove() {
@@ -107,7 +111,7 @@ export function attachPicking({ engine, stageView, editor, cameraRig, canvas, on
     if (!o) return;
     const m = moveOf(moving.from, o.position);
     moveGuide.show({ from: moving.from, to: o.position, size: Math.max(0.12, 10 * metresPerPixel(moving.from)) });
-    aligned.show(alignGuides(o.position, othersThan(editor.state.selection)));
+    aligned.show(alignGuides(o.position, alignTargets(editor.stage(), editor.state.selection)));
     showTag(m.text, m.labelAt);
     engine.requestRender();
   }
@@ -122,12 +126,25 @@ export function attachPicking({ engine, stageView, editor, cameraRig, canvas, on
     } else { turning = null; sweep.hide(); tag.hidden = true; }
     engine.requestRender();
   });
+  // The ring snaps the turn in angle steps from where it started (TransformControls snaps the
+  // change, not the angle), so a 7° prop turns to 22°, 37°…; a click without turning changes nothing.
+  // The editor would snap the result to whole steps again, so it is sent as a fine (exact) angle.
+  let ringFrom = null;      // { yaw, angle }: the node's turn and the stored angle when the drag began
   gizmo.addEventListener("dragging-changed", (e) => {
     cameraRig.controls.enabled = !e.value;
-    if (!e.value && gizmo.object) {
-      const id = gizmo.object.userData.id;
-      editor.dispatch({ type: "setRotation", id, value: yawDegrees(gizmo.object), fine: shift });
+    if (e.value) {
+      const node = gizmo.object, o = node && placeOf(node.userData.id);
+      ringFrom = node ? { yaw: yawDegrees(node), angle: (node.userData.id === "start" ? o?.facing : o?.rotation) ?? yawDegrees(node) } : null;
+      return;
     }
+    const from = ringFrom;
+    ringFrom = null;
+    if (!gizmo.object || !from) return;
+    const step = shift ? 0 : editor.stage().settings.angleSnap;
+    let turn = ((((yawDegrees(gizmo.object) - from.yaw) % 360) + 540) % 360) - 180;     // the change, −180…180
+    if (step > 0) turn = Math.round(turn / step) * step;
+    if (Math.abs(turn) < 1e-6) return;
+    editor.dispatch({ type: "setRotation", id: gizmo.object.userData.id, value: snapAngle(from.angle + turn, 0), fine: true });
   });
 
   function setPointer(e) {
@@ -161,9 +178,10 @@ export function attachPicking({ engine, stageView, editor, cameraRig, canvas, on
   function routeAt(e) {
     setPointer(e);
     for (const h of raycaster.intersectObject(engine.groups.stage, true)) {
+      if (!shown(h.object) || seeThrough(h.object)) continue;      // a hidden route, or through what's hidden or see-through
       if (h.object.userData.via) return { via: h.object.userData.via };
       if (h.object.userData.routeLeg) return { leg: h.object.userData.routeLeg, point: [h.point.x, h.point.z] };
-      if (stageView.idFor(h.object) !== "route" && h.object.visible) return null;     // something else is in front
+      if (stageView.idFor(h.object) !== "route") return null;     // something else is in front
     }
     return null;
   }
@@ -258,6 +276,7 @@ export function attachPicking({ engine, stageView, editor, cameraRig, canvas, on
     cameraRig.controls.enabled = true;
     if (p.route) {
       if (p.dragging) { editor.dispatch({ type: "viaDragEnd" }); return; }
+      if (p.longPress) return;
       if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > TAP_PX || e.type === "pointercancel") return;
       if (p.route.via) editor.dispatch({ type: "removeVia", ...p.route.via });
       else editor.dispatch({ type: "addVia", id: p.route.leg.to, index: insertIndex(p.route.leg.points, p.route.point), point: p.route.point });
@@ -265,7 +284,7 @@ export function attachPicking({ engine, stageView, editor, cameraRig, canvas, on
     }
     if (p.handle === "y") { if (p.dragging) { editor.dispatch({ type: "liftEnd" }); tag.hidden = true; } return; }
     if (p.dragging) { editor.dispatch({ type: "dragEnd" }); endMove(); return; }
-    if (p.handle) return;          // a tap on an arrow does nothing
+    if (p.handle || p.longPress) return;          // a tap on an arrow does nothing; a long press opened the menu
     const tap = Math.hypot(e.clientX - p.x, e.clientY - p.y) <= TAP_PX;
     if (!tap || e.type === "pointercancel") return;
     const mode = editor.state.mode;
@@ -278,6 +297,9 @@ export function attachPicking({ engine, stageView, editor, cameraRig, canvas, on
     else if (mode === "start" && g) editor.dispatch({ type: "setStart", position: g, facing: 0 });
     else if (mode?.measure && g) editor.dispatch({ type: "addMeasurePoint", point: g, fine: e.shiftKey });
   }
+  // A long press with a finger opens the right-click menu (ui/context-menu.js sends "longpress"):
+  // letting go afterwards is not also a tap (placing a prop, adding a point…).
+  canvas.addEventListener("longpress", (e) => { if (press && (e.pointerId === undefined || e.pointerId === press.pointerId)) press.longPress = true; });
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
 
@@ -309,7 +331,8 @@ export function attachPicking({ engine, stageView, editor, cameraRig, canvas, on
     const node = sel.length === 1 ? stageView.objectFor(sel[0]) : null;
     const o = node && editor.stage().objects.find((x) => x.id === sel[0]);
     const isObject = (o && !isLocked(editor.stage(), o)) || (node && sel[0] === "start");         // no rotate ring on a locked prop
-    if (isObject && editor.state.mode === "select") { if (gizmo.object !== node) gizmo.attach(node); }
+    // Read-only (a view link): no ring or arrows, since turning or moving would only fool the eye.
+    if (isObject && editor.state.mode === "select" && !editor.readOnly) { if (gizmo.object !== node) gizmo.attach(node); }
     else if (gizmo.object) gizmo.detach();
     placeArrows();
   }

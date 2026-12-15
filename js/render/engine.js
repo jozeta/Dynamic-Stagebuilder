@@ -53,6 +53,7 @@ export function createEngine(canvas) {
 
   // Swap the surroundings: ground, lights, background and fog. The stage group is never touched.
   let env = null;
+  let reflection = null;              // the WebGLRenderTarget behind scene.environment
   function setLook(look, bay) {
     if (!env) return;
     applyLook(env, look, bay);
@@ -74,8 +75,10 @@ export function createEngine(canvas) {
     scene.fog = env.fog;
     // Image-based light from the environment's own sky (reflections and soft fill only; the sky
     // texture is never shown as the backdrop).
-    scene.environment?.dispose();
-    scene.environment = env.reflectionSky ? pmrem.fromEquirectangular(env.reflectionSky).texture : null;
+    // The previous one's PMREM render target is freed whole (its texture alone would leave the target).
+    reflection?.dispose();
+    reflection = env.reflectionSky ? pmrem.fromEquirectangular(env.reflectionSky) : null;
+    scene.environment = reflection?.texture ?? null;
     scene.environmentIntensity = env.reflectionStrength ?? 0;
     renderer.toneMappingExposure = env.exposure ?? 1.05;
     if (look) setLook(look, bay);

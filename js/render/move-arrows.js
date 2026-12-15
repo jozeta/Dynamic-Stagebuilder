@@ -42,6 +42,14 @@ export function createMoveArrows() {
     else for (const m of arrows[handle].userData.parts) m.material.color.setHex(color);
   };
   let hovered = null;
+  /** Highlight the handle the pointer is over (null: none); true if that changed. */
+  const hover = (handle) => {
+    if (handle === hovered) return false;
+    if (hovered) tint(hovered, COLORS[hovered]);
+    hovered = handle;
+    if (handle) tint(handle, HOVER);
+    return true;
+  };
   return {
     group,
     /** At [x, z] on the ground, `scale` the rotate ring's (so both keep their size on screen); `lift`: show the up arrow. */
@@ -51,7 +59,7 @@ export function createMoveArrows() {
       arrows.y.visible = lift;
       group.visible = true;
     },
-    hide() { group.visible = false; },
+    hide() { hover(null); group.visible = false; },          // no hover tint left for next time
     get visible() { return group.visible; },
     /** The handle under the ray ("free", "x", "y", "z") or null. */
     pick(raycaster) {
@@ -63,13 +71,6 @@ export function createMoveArrows() {
       }
       return null;
     },
-    /** Highlight the handle the pointer is over (null: none). */
-    hover(handle) {
-      if (handle === hovered) return false;
-      if (hovered) tint(hovered, COLORS[hovered]);
-      hovered = handle;
-      if (handle) tint(handle, HOVER);
-      return true;
-    },
+    hover,
   };
 }

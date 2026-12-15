@@ -5,7 +5,8 @@
 // changed) and casts no shadow, until it is out of the way again. Figures (the start and shooting
 // positions: they fade on their own), what `skip(id)` names (lines, the route) and hidden props are
 // left alone. Runs before every render but only looks again when the camera or the selection has
-// moved; clear() puts everything back (the printed picture, Shooter's eye).
+// moved, or the `tick` passed in changed (while props animate); clear() puts everything back (the
+// printed picture, Shooter's eye).
 import * as THREE from "three";
 
 export const SEE_THROUGH_OPACITY = 0.25;
@@ -45,11 +46,15 @@ export function createSeeThrough(root, objectFor, { skip = () => false } = {}) {
   function restore(mesh) { const was = faded.get(mesh); mesh.material = was.material; mesh.castShadow = was.castShadow; faded.delete(mesh); }
   function clear() { for (const mesh of [...faded.keys()]) restore(mesh); lastKey = ""; }
 
-  /** Fade what stands between `camera` and the props with these ids (none: nothing is faded). */
-  function update(camera, ids) {
+  /**
+   * Fade what stands between `camera` and the props with these ids (none: nothing is faded).
+   * `tick`: anything that changes while props move on their own (Play's clock), so moving parts
+   * are looked at again even with the camera and selection still.
+   */
+  function update(camera, ids, tick = 0) {
     const selected = new Set(ids.map(objectFor).filter(Boolean));
     camera.updateMatrixWorld();
-    const key = `${camera.matrixWorld.elements.map((v) => v.toFixed(4)).join()}|${[...selected].map((n) => n.uuid).join()}|${root.children.length}`;
+    const key = `${camera.matrixWorld.elements.map((v) => v.toFixed(4)).join()}|${[...selected].map((n) => n.uuid).join()}|${root.children.length}|${tick}`;
     if (key === lastKey) return;
     lastKey = key;
     const inWay = new Set();
