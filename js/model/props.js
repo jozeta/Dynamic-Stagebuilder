@@ -101,6 +101,21 @@ export function starPlates(plates) {
   return out;
 }
 
+/**
+ * Where a steel prop's plates are across its face (metres along the prop's own x, 0 at its centre):
+ * the plate rack's row, the Texas star's plates, the dueling tree's paddles at rest on both sides,
+ * one plate for the rest.
+ */
+export function plateOffsets(obj) {
+  const p = obj.params ?? {};
+  switch (obj.type) {
+    case "plate-rack": { const n = p.plates ?? 6; return [...Array(n)].map((_, i) => (i - (n - 1) / 2) * MOVING.rack.pitch); }
+    case "texas-star": return starPlates(p.plates ?? 5).map(([x]) => x);
+    case "dueling-tree": return [MOVING.tree.arm, -MOVING.tree.arm];
+    default: return [0];
+  }
+}
+
 // From the 2012 US IPSC Nationals stage diagrams: activators, start marks, a port with a shutter,
 // hard-cover panels, raised barricades, bobbers, twisters, a wobble platform, a balance rope, a step box.
 export const ACTIVATORS = deepFreeze({ pad: 0.5, lever: { base: 0.3, pivot: 1.0, top: 1.52 } });

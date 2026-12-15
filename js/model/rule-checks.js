@@ -18,7 +18,8 @@
 //   scoring popper in each course of fire.
 // What the app can't see (shoot-throughs, the 9 hits per view of 1.2.1.1–3, the 90° muzzle angle,
 // target arrays of 4.1.1.2) is not checked here.
-import { getProp, PROPS } from "./props.js";
+import { getProp, PROPS, plateOffsets } from "./props.js";
+import { arrayCounts } from "./arrays.js";
 import { stageStats } from "./stats.js";
 import { insidePolygon } from "./planner.js";
 import { SCORING } from "./scoring-rules.js";
@@ -44,6 +45,11 @@ const edges = (l) => {
 };
 const lineDist = (p, l) => Math.min(...edges(l).map(([a, b]) => segDist(p, a, b)));
 const lineLength = (l) => edges(l).reduce((n, [a, b]) => n + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+// A steel prop's plates on the ground ([x, z]): a plate rack, star or tree turned with its prop.
+const platesOf = (o) => {
+  const a = ((o.rotation || 0) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  return plateOffsets(o).map((k) => [o.position[0] + c * k, o.position[1] + s * k]);
+};
 const m1 = (v) => `${(Math.floor(v * 10) / 10).toFixed(1)} m`;
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -66,7 +72,8 @@ export function stageChecks(stage) {
 
   // Plates only (4.3.3.3).
   const plates = known.filter((o) => PLATES.has(o.type));
-  const scoringOther = known.some((o) => getProp(o.type).scoring === "paper" || o.type === "popper");
+  // A paper prop counts only when it has a scoring target (a prop of no-shoots alone scores nothing).
+  const scoringOther = known.some((o) => (getProp(o.type).scoring === "paper" && arrayCounts(o).paper > 0) || o.type === "popper");
   out.push(plates.length && !scoringOther
     ? check("plates-only", "bad", "4.3.3.3", "Only metal plates: add at least one scoring paper target or popper.", plates.map((o) => o.id))
     : check("plates-only", "ok", "4.3.3.3", "Not plates only: there is a scoring paper target or popper (or no plates)."));
@@ -76,14 +83,16 @@ export function stageChecks(stage) {
   const spots = [...known.filter((o) => o.type === "shooting-position").map((o) => o.position), ...(stage.start ? [stage.start.position] : [])];
   const nearest = (p) => Math.min(Infinity, ...areas.map((a) => (insidePolygon(p, a.points) ? 0 : lineDist(p, a))), ...spots.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])));
   const steel = known.filter((o) => getProp(o.type).scoring === "steel");
-  const close = steel.filter((o) => nearest(o.position) < STEEL_MIN - 1e-6);
+  // Measured to the nearest plate (a turned plate rack's end plate can be closer than its centre).
+  const steelDist = (o) => Math.min(...platesOf(o).map(nearest));
+  const close = steel.filter((o) => steelDist(o) < STEEL_MIN - 1e-6);
   out.push(close.length
-    ? check("steel-distance", "bad", "2.1.3", `${plural(close.length, "steel target")} closer than ${STEEL_MIN} m to where the shooter stands (nearest ${m1(Math.min(...close.map((o) => nearest(o.position))))}). A shot from closer is a disqualification (rule 10.4.7).`, close.map((o) => o.id))
+    ? check("steel-distance", "bad", "2.1.3", `${plural(close.length, "steel target")} closer than ${STEEL_MIN} m to where the shooter stands (nearest ${m1(Math.min(...close.map(steelDist)))}). A shot from closer is a disqualification (rule 10.4.7).`, close.map((o) => o.id))
     : check("steel-distance", "ok", "2.1.3", steel.length ? `All steel is at least ${STEEL_MIN} m from the shooting areas, positions and the start.` : "No steel on the stage."));
 
   // Fault lines near steel (2.1.3) and their length (2.2.1.4).
   const faults = stage.lines.filter((l) => l.type === "fault-line" && l.points.length > 1);
-  const nearSteel = faults.filter((l) => steel.some((o) => lineDist(o.position, l) < FAULT_MIN - 1e-6));
+  const nearSteel = faults.filter((l) => steel.some((o) => platesOf(o).some((p) => lineDist(p, l) < FAULT_MIN - 1e-6)));
   out.push(nearSteel.length
     ? check("fault-line-steel", "warn", "2.1.3", `${plural(nearSteel.length, "fault line")} closer than ${FAULT_MIN} m to steel. A fault line that limits the approach to steel must be at least ${FAULT_MIN} m from it.`, nearSteel.map((l) => l.id))
     : check("fault-line-steel", "ok", "2.1.3", `No fault line within ${FAULT_MIN} m of steel.`));

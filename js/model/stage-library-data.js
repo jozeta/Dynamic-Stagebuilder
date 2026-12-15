@@ -418,9 +418,9 @@ export const LIBRARY_STAGES = Object.freeze([
    "startSignal": "Audible",
    "startPosition": "Standing in box A behind the barricade, facing down range, hands at the sides",
    "gunCondition": "Loaded and holstered, ready condition",
-   "procedure": "Three strings, one per box (A 10 yd, B 15 yd, C 25 yd). Each string: on the start signal, draw, engage T1 and T2 with three rounds each from one side of the barricade, then three rounds each from the other side.",
+   "procedure": "Three strings, one per box (A 10 yd, B 15 yd, C 25 yd). Each string: on the start signal, draw, engage T1 and T2 with two rounds each from one side of the barricade, then two rounds each from the other side.",
    "stopTime": "Last shot",
-   "notes": "36 rounds in three strings; the shooter may not touch the ground in front of the barricade line. A precision standard inspired by the NRA Action Pistol barricade event (which also has a 35-yard string; it doesn't fit a 30 m bay). Generous par times of 6–8 s per string."
+   "notes": "24 rounds in three strings of 8 (within the 32 rounds an IPSC Long course may need); the shooter may not touch the ground in front of the barricade line. A precision standard inspired by the NRA Action Pistol barricade event (which also has a 35-yard string; it doesn't fit a 30 m bay). Generous par times of 6–8 s per string."
   },
   "objects": [
    {
@@ -554,7 +554,7 @@ export const LIBRARY_STAGES = Object.freeze([
    "facing": 0
   },
   "category": "drill",
-  "rounds": 36
+  "rounds": 24
  },
  {
   "id": "strong-weak-standard",
@@ -7042,9 +7042,9 @@ export const LIBRARY_STAGES = Object.freeze([
    "startSignal": "Audible",
    "startPosition": "Each shooter standing in their box, facing down range, hands at the sides",
    "gunCondition": "Loaded and holstered, ready condition",
-   "procedure": "On the start signal, each shooter engages the paddles on their own side of the tree, sending them to the other side. The first shooter to have all six paddles on the opponent's side wins.",
+   "procedure": "On the start signal, each shooter engages the paper target in their own lane with two rounds, then the paddles on their own side of the tree, sending them to the other side. The first shooter to have all six paddles on the opponent's side wins.",
    "stopTime": "Last shot",
-   "notes": "A club side match, not a USPSA or IPSC course. Minimum 6 rounds. Dueling trees are not allowed in IPSC."
+   "notes": "A club side match, not a USPSA or IPSC course. Minimum 10 rounds for the pair: two on each paper target and one per paddle. The paper targets keep the course from being steel only. Dueling trees are not allowed in IPSC."
   },
   "objects": [
    {
@@ -7057,6 +7057,24 @@ export const LIBRARY_STAGES = Object.freeze([
     "params": {
      "paint": "white"
     }
+   },
+   {
+    "type": "paper-ipsc",
+    "position": [
+     3.5,
+     10
+    ],
+    "rotation": 0,
+    "params": {}
+   },
+   {
+    "type": "paper-ipsc",
+    "position": [
+     -3.5,
+     10
+    ],
+    "rotation": 0,
+    "params": {}
    }
   ],
   "lines": [
@@ -7113,7 +7131,7 @@ export const LIBRARY_STAGES = Object.freeze([
    "facing": 0
   },
   "category": "club",
-  "rounds": 6
+  "rounds": 10
  },
  {
   "id": "moving-day",
@@ -11086,8 +11104,8 @@ export const LIBRARY_STAGES = Object.freeze([
       4
      ],
      [
-      2.4,
-      7
+      2.2,
+      6
      ]
     ],
     "closed": false
@@ -11100,8 +11118,8 @@ export const LIBRARY_STAGES = Object.freeze([
       4
      ],
      [
-      -2.4,
-      7
+      -2.2,
+      6
      ]
     ],
     "closed": false

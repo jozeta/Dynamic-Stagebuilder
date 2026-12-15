@@ -5,6 +5,7 @@ import { dimensionsOf, getProp, STICK } from "./props.js";
 import { arrayCounts } from "./arrays.js";
 import { bayOutline, isRect, isDrawn } from "./bay.js";
 import { distancePairs } from "./distances.js";
+import { gridOrigin } from "./snap.js";
 
 const ROUND = new Set(["shooting-position", "barrel", "tyre", "plate-round", "plant-palm", "cone"]);
 const CARD_DEPTH = 0.03;   // paper targets are drawn as their thin face, not their stand
@@ -83,8 +84,11 @@ export function mapModel(stage, { width, height, margin = 4, region = "bay", dis
     }
   });
   items.push({ kind: "frame", x: cx - (rw / 2) * scale, y: cy - (rd / 2) * scale, w: rw * scale, h: rd * scale });
-  for (let x = Math.ceil(r.minX); x <= Math.floor(r.maxX); x++) items.push({ kind: "grid", points: [pt([x, r.minZ]), pt([x, r.maxZ])] });
-  for (let z = Math.ceil(r.minZ); z <= Math.floor(r.maxZ); z++) items.push({ kind: "grid", points: [pt([r.minX, z]), pt([r.maxX, z])] });
+  // Whole metres from the grid's origin at the bay's edge, as in the app (an odd-width bay's lines
+  // fall on half metres from its centre).
+  const [ox, oz] = gridOrigin(stage.bay);
+  for (let x = ox + Math.ceil(r.minX - ox - 1e-9); x <= r.maxX + 1e-9; x++) items.push({ kind: "grid", points: [pt([x, r.minZ]), pt([x, r.maxZ])] });
+  for (let z = oz + Math.ceil(r.minZ - oz - 1e-9); z <= r.maxZ + 1e-9; z++) items.push({ kind: "grid", points: [pt([r.minX, z]), pt([r.maxX, z])] });
 
   for (const l of stage.lines) {
     items.push({ kind: "poly", points: l.points.map(pt), closed: l.closed, style: l.type === "shooting-area" ? "area" : "fault" });

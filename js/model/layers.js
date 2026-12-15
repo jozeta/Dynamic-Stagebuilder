@@ -3,7 +3,7 @@
 // stage.groups is [{ id, name, hidden?, locked? }]. A hidden prop isn't drawn (it still counts);
 // a locked prop can't be clicked or dragged in the 3D view (pick it in the list to change it).
 // Pure: no DOM, no Three.js.
-import { newId } from "./stage.js";
+import { newId } from "./id.js";
 import { propName } from "./props.js";
 
 export const MAX_GROUPS = 200;

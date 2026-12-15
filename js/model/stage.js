@@ -4,6 +4,7 @@
 import { defaultParams, getProp, upgradeProp } from "./props.js";
 import { LOOK_DEFAULTS } from "./look.js";
 import { cleanBay } from "./bay.js";
+import { copyObjects, pasteObjects } from "./layers.js";
 
 import { newId } from "./id.js";
 export { newId };
@@ -65,13 +66,10 @@ export function removeObjects(stage, ids) {
   return { ...stage, objects: stage.objects.filter((o) => !gone.has(o.id)), lines: stage.lines.filter((l) => !gone.has(l.id)) };
 }
 
-export function duplicateObjects(stage, ids, offset = [0.5, 0.5]) {
-  const wanted = new Set(ids);
-  const copies = stage.objects.filter((o) => wanted.has(o.id)).map((o) => ({
-    ...o, id: newId(), label: null, labelManual: false,
-    position: [o.position[0] + offset[0], o.position[1] + offset[1]], params: { ...o.params },
-  }));
-  return { stage: { ...stage, objects: [...stage.objects, ...copies] }, ids: copies.map((c) => c.id) };
+// Duplicate is copy and paste in one step (model/layers.js): route points move with their
+// position, and a copied target started by a copied activator is started by the copy.
+export function duplicateObjects(stage, ids, offset = [0.5, 0.5], clamp = (p) => p) {
+  return pasteObjects(stage, copyObjects(stage, ids), offset, clamp);
 }
 
 export function addLine(stage, type, points, closed) {
