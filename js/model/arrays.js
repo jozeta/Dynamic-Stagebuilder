@@ -211,11 +211,13 @@ export function arrayIssues(obj, rules = TARGET_ARRAY_RULES) {
 
 // Cards moved by their own heights, checked against the layout as drawn (heights 0), so a stock
 // layout never warns: a stapled card (front on a main card, front2 on a front one) must still reach
-// a card behind it; a card in front of another (stapled or on its own stand) must leave that card's
-// top in view; two cards on the same sticks must not run into each other.
+// a card behind it; the cards in front of another (stapled or on their own stands) must leave that
+// card's top in view (more than a third of its top edge newly covered counts as hidden; a corner
+// overlap like the layout's own doesn't); two cards on the same sticks must not run into each other.
 const DEPTH_ORDER = { back: 0, main: 1, front: 2, front2: 3, fore: 4 };       // toward the shooter
 const STAPLED_ON = { front: "main", front2: "front" };
 const MIN_TOP_SHOWN = 0.02;            // m of the card behind left showing above a card in front
+const HIDDEN_SHARE = 1 / 3;            // of a card's top edge covered by the cards in front: its top is hidden
 function stapleIssues(obj, rules) {
   const { w, h } = paperSize(obj);
   const lt = layoutOf(current(obj.params));
@@ -232,15 +234,25 @@ function stapleIssues(obj, rules) {
     }
     for (const b of cards) {
       if (b === c || !across(b, c)) continue;
-      if (b.order < c.order && overlapUp(c, b)) {
-        const shown = b.y - c.y, was = base[b.i].y - base[c.i].y;      // how much of b's top shows above c
-        if (shown < MIN_TOP_SHOWN && shown < was - 1e-9) {
-          out.push(`${c.name} hides the top of ${b.name.toLowerCase()}: the top of every card must stay in view (${rules.edition}, ${rules.topRule}).`);
-        }
-      }
       if (b.layer === c.layer && b.i > c.i && overlapUp(c, b) && !overlapUp(base[c.i], base[b.i])) {
         out.push(`${c.name} and ${b.name.toLowerCase()} overlap on the same sticks: move them apart.`);
       }
+    }
+  }
+  // The top edge of each card: how much of it the cards in front cover, now and in the stock layout.
+  const covered = (set, b) => {
+    const by = set.filter((c) => c.order > b.order && Math.abs(c.x - b.x) < w - 1e-9 && c.y < b.y + h - 1e-9 && c.y + h > b.y + h - MIN_TOP_SHOWN + 1e-9);
+    const spans = by.map((c) => [Math.max(c.x, b.x) - w / 2, Math.min(c.x, b.x) + w / 2]).sort((p, q) => p[0] - q[0]);
+    let len = 0, end = -Infinity;
+    for (const [a, z] of spans) { if (z > end) { len += z - Math.max(a, end); end = z; } }
+    return { len, by };
+  };
+  const baseSet = base.map((c, i) => ({ ...c, order: cards[i].order }));
+  for (const b of cards) {
+    const now = covered(cards, b), was = covered(baseSet, baseSet[b.i]);
+    if (now.len > w * HIDDEN_SHARE + 1e-9 && was.len <= w * HIDDEN_SHARE + 1e-9) {
+      const names = now.by.map((c) => c.name);
+      out.push(`${names.join(" and ")} ${names.length > 1 ? "hide" : "hides"} the top of ${b.name.toLowerCase()}: the top of every card must stay in view (${rules.edition}, ${rules.topRule}).`);
     }
   }
   return out;

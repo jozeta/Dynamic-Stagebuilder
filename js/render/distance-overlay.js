@@ -6,13 +6,14 @@ import { createLabel } from "./labels.js";
 
 const Y = 0.03;                 // just above the ground, under the props
 const LABEL_Y = 0.35;
-// Labels keep one size on screen however far the view zooms: a height in screen terms (with a
-// share of the view's height: text about 13 px on an 800 px tall view), not in metres.
-const LABEL_SCREEN_H = 0.013;
+// Labels keep one size on screen however far the view zooms, whatever the camera's field of view
+// and the view's height: LABEL_PX tall (the text about 13 px), set by fit() before each frame.
+const LABEL_PX = 19;
+const LABEL_SCREEN_H = 0.013;          // until the first fit()
 const noPick = () => {};
 
 export function createDistanceOverlay(parent, { makeLabel = createLabel } = {}) {
-  let group = null, key = "";
+  let group = null, key = "", screenH = LABEL_SCREEN_H;
 
   function free(g) {
     g.traverse((o) => {
@@ -39,7 +40,8 @@ export function createDistanceOverlay(parent, { makeLabel = createLabel } = {}) 
     const s = makeLabel(text);
     s.position.set((from[0] + to[0]) / 2, LABEL_Y, (from[1] + to[1]) / 2);
     if (s.material) s.material.sizeAttenuation = false;
-    s.scale.multiplyScalar(LABEL_SCREEN_H / (s.scale.y || 1));
+    s.userData.aspect = s.scale.y ? s.scale.x / s.scale.y : 1;
+    s.scale.set(s.userData.aspect * screenH, screenH, 1);
     s.raycast = noPick;
     return s;
   }
@@ -63,5 +65,19 @@ export function createDistanceOverlay(parent, { makeLabel = createLabel } = {}) 
     if (resetKey) key = "";
   }
 
-  return { show, clear };
+  /**
+   * Size the labels for this camera and view height (px). Without size attenuation a sprite's height
+   * on screen is scale.y × projection[1][1] in clip space, i.e. scale.y × P11 × H / 2 pixels.
+   */
+  function fit(camera, heightPx) {
+    const p11 = camera.projectionMatrix.elements[5];
+    if (!(p11 > 0) || !(heightPx > 0)) return false;
+    const next = (2 * LABEL_PX) / (heightPx * p11);
+    if (Math.abs(next - screenH) < 1e-9) return false;
+    screenH = next;
+    group?.traverse((o) => { if (o.userData.aspect) o.scale.set(o.userData.aspect * screenH, screenH, 1); });
+    return Boolean(group);
+  }
+
+  return { show, clear, fit };
 }

@@ -9,6 +9,7 @@
 // round walls (a grab point past the wall's end). Pure: no DOM, no Three.js.
 import { getProp, paperSize, CAR_MODELS, CONTAINERS, MOVING, STICK } from "./props.js";
 import { portRect, doorRect } from "./wall-port.js";
+import { arrayCards, arrayExtent } from "./arrays.js";
 
 // Stances the plan may use, with eye height and a cost (standing is preferred; lower stances are
 // chosen only when a low port or gap is the way to see the targets).
@@ -112,9 +113,20 @@ export function crossesBlocker(bs, p, q) {
 // Points worth shooting on a target: the centre, the upper part and both sides (as seen face on).
 // A target counts as seen if any of them is.
 export function aimPoints(o) {
-  const h = aimHeight(o), d = [Math.cos(rad(o.rotation || 0)), Math.sin(rad(o.rotation || 0))];
-  const half = o.type.startsWith("paper") ? paperSize(o).w * 0.35 : 0.1;
-  const top = o.type.startsWith("paper") ? (o.params.mountHeight ?? 0) + paperSize(o).h * 0.85 : h + 0.1;
+  const d = [Math.cos(rad(o.rotation || 0)), Math.sin(rad(o.rotation || 0))];
+  // A paper target: every scoring card where it is drawn (layout, own height, the array centred on
+  // the prop), its centre, upper part and both sides; no-shoots aren't aimed at.
+  if (o.type === "paper-ipsc" || o.type === "paper-mini") {
+    const { w, h: ch } = paperSize(o), mount = o.params?.mountHeight ?? 0, e = arrayExtent(o), mid = (e.minX + e.maxX) / 2;
+    const cards = arrayCards(o).filter((c) => c.kind === "target");
+    return (cards.length ? cards : arrayCards(o)).flatMap((c) => {
+      const x = c.x - mid, y0 = mount + c.y;
+      const at = (k, y) => [o.position[0] + d[0] * (x + k), o.position[1] + d[1] * (x + k), y];
+      return [at(0, y0 + ch * 0.5), at(0, y0 + ch * 0.85), at(-w * 0.35, y0 + ch * 0.5), at(w * 0.35, y0 + ch * 0.5)];
+    });
+  }
+  const h = aimHeight(o);
+  const half = 0.1, top = h + 0.1;
   const at = (k, y) => [o.position[0] + d[0] * k, o.position[1] + d[1] * k, y];
   return [at(0, h), at(0, top), at(-half, h), at(half, h)];
 }

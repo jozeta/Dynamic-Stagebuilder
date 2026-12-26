@@ -46,3 +46,20 @@ test("labels keep their size on screen when zooming: Top view's and the pair's",
     assert.ok(s.scale.y > 0 && s.scale.y < 0.1, "a fixed screen height");
   }
 });
+
+test("labels are one pixel size whatever the camera's field of view or the view's height", () => {
+  const parent = new THREE.Group();
+  const sprite = (text) => { const s = new THREE.Sprite(new THREE.SpriteMaterial()); s.scale.set(2, 0.5, 1); s.userData.label = text; return s; };
+  const ov = createDistanceOverlay(parent, { makeLabel: sprite });
+  ov.show({ legs, pair: { from: [0, 5], to: [3, 9], text: "5.0 m" } });
+  const px = (fov, H) => {
+    const cam = new THREE.PerspectiveCamera(fov, 1.5, 0.1, 500);
+    ov.fit(cam, H);
+    let s = null; parent.traverse((o) => { if (o.isSprite && !s) s = o; });
+    return { px: (s.scale.y * cam.projectionMatrix.elements[5] * H) / 2, aspect: s.scale.x / s.scale.y };
+  };
+  const a = px(32, 800), b = px(55, 800), c = px(55, 600);
+  assert.ok(Math.abs(a.px - b.px) < 1e-6 && Math.abs(a.px - c.px) < 1e-6, `${a.px} ${b.px} ${c.px}`);
+  assert.ok(a.px > 14 && a.px < 26, `${a.px} px`);
+  assert.ok(Math.abs(a.aspect - 4) < 1e-9, "keeps the label's shape");
+});

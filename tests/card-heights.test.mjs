@@ -99,11 +99,15 @@ test("two cards on the same sticks moved into each other are flagged", () => {
   assert.ok(issues.some((s) => /overlap/i.test(s)), issues.join(" | "));
 });
 
-test("a card on its own stand in front raised over the tops of the cards behind is flagged", () => {
-  const issues = arrayIssues(obj({ layout: "three-middle-front", rise2: 0.4 }));
-  assert.ok(issues.some((s) => /top/i.test(s) && /2\.1/.test(s)), issues.join(" | "));
+test("a card on its own stand behind lowered under the cards in front is flagged", () => {
   const back = arrayIssues(obj({ layout: "pyramid", rise3: -0.45 }));
-  assert.ok(back.some((s) => /top/i.test(s)), back.join(" | "));
+  assert.ok(back.some((s) => /top/i.test(s) && /2\.1/.test(s)), back.join(" | "));
+});
+
+test("a nudge where cards only overlap at a corner, as the layout already does, is not flagged", () => {
+  for (const p of [{ layout: "three-middle-front", rise2: 0.01 }, { layout: "three-middle-front", rise2: 0.4 }, { layout: "side-left", rise2: 0.01 }, { layout: "side-left", rise1: -0.01 }]) {
+    assert.deepEqual(arrayIssues(obj(p)), [], JSON.stringify(p));
+  }
 });
 
 test("a new layout starts its cards at 0 also when the same edit chooses the cards", () => {
@@ -112,4 +116,19 @@ test("a new layout starts its cards at 0 also when the same edit chooses the car
   ed.dispatch({ type: "setParams", id, params: { layout: "three-stacked", card1: "target", card2: "noshoot", card3: "target" } });
   const p = ed.stage().objects[0].params;
   for (const k of RISE_PARAMS) assert.equal(p[k], 0, k);
+});
+
+test("sight lines aim at each card where it is drawn, its own height included", async () => {
+  const { aimPoints } = await import("../js/model/planner.js");
+  const single = obj({ layout: "single", mountHeight: 0.7, rise1: 0.5 });
+  const ys = aimPoints(single).map((p) => p[2]);
+  assert.ok(Math.min(...ys) >= 0.7 + 0.5 - 1e-9, `aims at ${ys}`);
+  assert.ok(Math.max(...ys) <= 0.7 + 0.5 + H + 1e-9);
+  // Two stacked targets: points on the upper card too.
+  const st = obj({ layout: "stacked", mountHeight: 0.3 });
+  const [, up] = arrayCards(st);
+  assert.ok(aimPoints(st).some((p) => p[2] > 0.3 + up.y + 1e-9), "the upper card is aimed at");
+  // A no-shoot isn't aimed at.
+  const ns = obj({ layout: "stacked", mountHeight: 0.3, card2: "noshoot" });
+  assert.ok(aimPoints(ns).every((p) => p[2] < 0.3 + up.y), "only the target card");
 });

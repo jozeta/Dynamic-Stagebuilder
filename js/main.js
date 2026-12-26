@@ -730,14 +730,12 @@ function showDistances() {
 updaters.push(showDistances);
 engine.onRender(() => {
   const down = looksStraightDown(engine.camera.getWorldDirection(camDir).toArray());
-  const toggle0 = document.getElementById("toolbar").measureToggle;
-  if (toggle0 && toggle0.hidden === down) toggle0.hidden = !down;     // also when the toolbar came after the first frame
-  if (down !== topDown) {
-    topDown = down;
-    const toggle = document.getElementById("toolbar").measureToggle;
-    if (toggle) toggle.hidden = !down;                // the checkbox shows only in Top view
-    showDistances();
-  }
+  // The Measurements checkbox shows only in Top view; the bar changes size, so the title moves.
+  const toggle = document.getElementById("toolbar").measureToggle;
+  if (toggle && toggle.hidden === down) { toggle.hidden = !down; requestAnimationFrame(placeStageTitle); }
+  if (down !== topDown) { topDown = down; showDistances(); }
+  // The distance numbers: one pixel size for this camera and view (a change shows next frame).
+  if (distances.fit(engine.camera, canvas.clientHeight)) engine.requestRender();
 });
 updaters.push((state) => { const name = blankStage.on ? "No stage open" : state.history.present.name || "Untitled stage"; if (stageTitle.textContent !== name) stageTitle.textContent = name; requestAnimationFrame(placeStageTitle); });
 new ResizeObserver(() => placeStageTitle()).observe(document.querySelector(".viewport-wrap"));
