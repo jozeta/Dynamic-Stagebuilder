@@ -4,7 +4,7 @@ A browser-based 3D stage builder for IPSC practical shooting. Lay out a stage at
 it from any angle, and print a Written Stage Briefing with a stage map for range officers and
 competitors.
 
-**Version:** 0.15.1 · **Try it:** [jozeta.github.io/Dynamic-Stagebuilder](https://jozeta.github.io/Dynamic-Stagebuilder/)
+**Version:** 0.16.0 · **Try it:** [jozeta.github.io/Dynamic-Stagebuilder](https://jozeta.github.io/Dynamic-Stagebuilder/)
 (runs in the browser; nothing to install, nothing leaves your device) · Started 2026-11-18 (see the
 [v1 design](docs/superpowers/specs/2026-11-18-stage-builder-v1-design.md)).
 
@@ -131,6 +131,16 @@ Computers (mouse and keyboard first) and iPads (touch; every action also has a b
 not supported: below 768 px wide the app asks you to use a larger screen. English only.
 
 ## What's new
+
+### 0.16.0 (2026-12-26)
+
+- **Card heights:** move each card of an IPSC or mini target up or down (in cm, with 1 cm arrow
+  buttons) to set the gap or overlap between cards in any layout; the inspector warns when a
+  stapled card no longer reaches the one behind or a card's top gets hidden.
+- **Distances on screen:** Top view shows the distance sheet's measured lines; two selected things
+  get a dimmed line with their distance. The numbers keep their size as you zoom, and a
+  *Measurements* checkbox beside Top hides them.
+- **Tyre wall surroundings:** the dirt range ringed by stacked car tyres and a concrete wall.
 
 ### 0.15.1 (2026-12-15)
 

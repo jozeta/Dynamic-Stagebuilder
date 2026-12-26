@@ -4,6 +4,8 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 ## Unreleased
 
+## 0.16.0 (2026-12-26)
+
 - Tyre wall surroundings: the Outdoor range with the bay ringed by car tyres stacked five or six
   high along its sides and back (the up-range side open), a concrete retaining wall behind them and
   the earth banks beyond; it follows tapered and other bay shapes (a drawn bay keeps Outdoor's banks)
