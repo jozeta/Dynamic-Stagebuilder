@@ -271,6 +271,8 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
       // unless the same edit says what the cards are.
       const newLayout = paper && Object.hasOwn(clean, "layout") && clean.layout !== o.params.layout;
       let next = { ...o.params, ...(newLayout && !CARD_PARAMS.some((k) => Object.hasOwn(clean, k)) ? layoutDefaults(clean.layout) : {}), ...clean };
+      // A new layout's cards start at their usual heights (the old ones belonged to other cards).
+      if (newLayout) for (const k of RISE_PARAMS) if (!Object.hasOwn(clean, k)) next = { ...next, [k]: 0 };
       // A new layout or style that would put the top over the IPSC limit lowers the stand
       // (a stand height set by hand is kept; the inspector then warns).
       if (paper && !Object.hasOwn(params, "mountHeight") && (newLayout || Object.hasOwn(params, "style"))) {

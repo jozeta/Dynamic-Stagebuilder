@@ -140,13 +140,15 @@ export function mirrorPaper(params) {
  * (+x the shooter's left, as in the world), y the card's bottom above the stand height (the
  * lowest card is at 0).
  */
-export function arrayCards(obj) {
+export function arrayCards(obj, { heights = true } = {}) {
   const { w, h } = paperSize(obj);
   const p = current(obj.params), kinds = cardKinds(p);
   const raw = layoutOf(p).cards.map((c, i) => ({ ...parseKind(kinds[i]), x: c.x * w, y: c.y === "up" ? h + STACK_GAP : c.y * h, layer: c.layer, flip: p[FLIP_PARAMS[i]] === true }));
   const low = Math.min(...raw.map((c) => c.y));
-  // The layout puts its lowest card at 0; each card's own height is added after, so a single card's moves too.
-  return raw.map((c, i) => ({ kind: c.kind, x: c.x, y: c.y - low + riseOf(p, i), layer: c.layer, cover: c.cover, flip: c.flip }));
+  // The layout puts its lowest card at 0; each card's own height is added after, so a single card's
+  // moves too, but never below the ground (the card then rests on it).
+  const mount = Number(p.mountHeight), floor = Number.isFinite(mount) ? -mount : -Infinity;
+  return raw.map((c, i) => ({ kind: c.kind, x: c.x, y: Math.max(floor, c.y - low + (heights ? riseOf(p, i) : 0)), layer: c.layer, cover: c.cover, flip: c.flip }));
 }
 
 /** How many scoring targets and no-shoots the prop is. */
@@ -207,25 +209,37 @@ export function arrayIssues(obj, rules = TARGET_ARRAY_RULES) {
   return [...out, ...stapleIssues(obj, rules)];
 }
 
-// Stapled cards (front on the main cards, front2 on the front ones) moved by their heights: one must
-// still reach a card behind it, and must leave that card's top in view.
-const STAPLE_ORDER = { main: 0, front: 1, front2: 2 };
+// Cards moved by their own heights, checked against the layout as drawn (heights 0), so a stock
+// layout never warns: a stapled card (front on a main card, front2 on a front one) must still reach
+// a card behind it; a card in front of another (stapled or on its own stand) must leave that card's
+// top in view; two cards on the same sticks must not run into each other.
+const DEPTH_ORDER = { back: 0, main: 1, front: 2, front2: 3, fore: 4 };       // toward the shooter
+const STAPLED_ON = { front: "main", front2: "front" };
 const MIN_TOP_SHOWN = 0.02;            // m of the card behind left showing above a card in front
 function stapleIssues(obj, rules) {
   const { w, h } = paperSize(obj);
   const lt = layoutOf(current(obj.params));
-  const cards = arrayCards(obj).map((c, i) => ({ ...c, name: lt.cards[i].name, order: STAPLE_ORDER[c.layer] }));
+  const base = arrayCards(obj, { heights: false });
+  const cards = arrayCards(obj).map((c, i) => ({ ...c, i, name: lt.cards[i].name, order: DEPTH_ORDER[c.layer] ?? 1 }));
   const across = (a, b) => Math.abs(a.x - b.x) < w - 1e-9;
+  const overlapUp = (a, b) => a.y < b.y + h - 1e-9 && a.y + h > b.y + 1e-9;
   const out = [];
   for (const c of cards) {
-    if (!(c.order > 0)) continue;
-    const behind = cards.filter((b) => b.order === c.order - 1 && across(b, c));
-    if (behind.length && !behind.some((b) => c.y < b.y + h - 1e-9 && c.y + h > b.y + 1e-9)) {
+    const on = STAPLED_ON[c.layer];
+    const behind = on ? cards.filter((b) => b.layer === on && across(b, c)) : [];
+    if (behind.length && !behind.some((b) => overlapUp(c, b))) {
       out.push(`${c.name} no longer reaches the card behind it, so it can't be stapled on: move it back toward it.`);
     }
-    for (const b of cards.filter((x) => x.order < c.order && across(x, c))) {
-      if (c.y + h > b.y + h - MIN_TOP_SHOWN + 1e-9 && c.y < b.y + h) {
-        out.push(`${c.name} hides the top of ${b.name.toLowerCase()}: the top of every card must stay in view (${rules.edition}, ${rules.topRule}).`);
+    for (const b of cards) {
+      if (b === c || !across(b, c)) continue;
+      if (b.order < c.order && overlapUp(c, b)) {
+        const shown = b.y - c.y, was = base[b.i].y - base[c.i].y;      // how much of b's top shows above c
+        if (shown < MIN_TOP_SHOWN && shown < was - 1e-9) {
+          out.push(`${c.name} hides the top of ${b.name.toLowerCase()}: the top of every card must stay in view (${rules.edition}, ${rules.topRule}).`);
+        }
+      }
+      if (b.layer === c.layer && b.i > c.i && overlapUp(c, b) && !overlapUp(base[c.i], base[b.i])) {
+        out.push(`${c.name} and ${b.name.toLowerCase()} overlap on the same sticks: move them apart.`);
       }
     }
   }

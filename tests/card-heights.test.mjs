@@ -80,3 +80,36 @@ test("a stage file keeps the heights, and an older file without them opens at 0"
   assert.equal(v.ok, true, v.errors?.join("; "));
   assert.equal(v.stage.objects[0].params.rise1, 0);
 });
+
+// Review findings.
+test("a stock layout with no card moved shows no warning (mini, Classic)", () => {
+  for (const type of ["paper-ipsc", "paper-mini"]) for (const style of ["classic", "head"]) for (const id of ["lower-front-ns-between", "lower-front", "three-stacked", "lower-front-23", "pyramid", "three-middle-front", "three-middle-behind", "side-left"]) {
+    const o = { id: "a", type, position: [0, 5], rotation: 0, params: { ...defaultParams(type), ...layoutDefaults(id), style, mountHeight: 0.3 } };
+    assert.deepEqual(arrayIssues(o), [], `${type} ${style} ${id}`);
+  }
+});
+
+test("a card can't go below the ground: it rests on it, and its sticks never get a negative height", () => {
+  const [c] = arrayCards(obj({ layout: "single", mountHeight: 0.1, rise1: -0.5 }));
+  assert.ok(near(c.y, -0.1), `bottom at ${0.1 + c.y} m`);
+});
+
+test("two cards on the same sticks moved into each other are flagged", () => {
+  const issues = arrayIssues(obj({ layout: "stacked", rise1: 0.3 }));
+  assert.ok(issues.some((s) => /overlap/i.test(s)), issues.join(" | "));
+});
+
+test("a card on its own stand in front raised over the tops of the cards behind is flagged", () => {
+  const issues = arrayIssues(obj({ layout: "three-middle-front", rise2: 0.4 }));
+  assert.ok(issues.some((s) => /top/i.test(s) && /2\.1/.test(s)), issues.join(" | "));
+  const back = arrayIssues(obj({ layout: "pyramid", rise3: -0.45 }));
+  assert.ok(back.some((s) => /top/i.test(s)), back.join(" | "));
+});
+
+test("a new layout starts its cards at 0 also when the same edit chooses the cards", () => {
+  const { stage, id } = addObject(createStage(), "paper-ipsc", [0, 8], 0, { layout: "stacked", rise2: 0.4 });
+  const ed = createEditor({ stage });
+  ed.dispatch({ type: "setParams", id, params: { layout: "three-stacked", card1: "target", card2: "noshoot", card3: "target" } });
+  const p = ed.stage().objects[0].params;
+  for (const k of RISE_PARAMS) assert.equal(p[k], 0, k);
+});
