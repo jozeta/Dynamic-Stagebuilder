@@ -13,6 +13,8 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 - Distances on screen: Top view draws the printed distance sheet's lines (down range, then across)
   on the ground with their lengths, following props as they move; with exactly two things selected
   (props or the start box), a faint dashed line joins them with the distance between their centres.
+  The numbers keep one size on screen when zooming, and a *Measurements* checkbox beside the Top
+  button (shown in Top view) hides or shows Top view's lines, remembered in this browser.
 - Fixes: a new project no longer takes the closed project's export date; ⌘P after Print builds a
   fresh brief once printing is over (also when the browser never reports the end of printing);
   during Play the see-through check runs ten times a second instead of every frame.

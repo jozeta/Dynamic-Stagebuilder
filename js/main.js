@@ -57,7 +57,7 @@ import { createMineApi } from "./ui/mine-api.js";
 import { createBlankStage } from "./ui/blank-stage.js";
 import { trackPresets } from "./ui/camera-presets.js";
 import { libraryStage, STAGE_LIBRARY } from "./model/stage-library.js";
-import { loadHidden, saveHidden, loadView, saveView, loadWalkSpeed, saveWalkSpeed, loadRunLook, saveRunLook, loadShapes, saveShapes, loadClub, saveClub } from "./ui/prefs.js";
+import { loadHidden, saveHidden, loadView, saveView, loadWalkSpeed, saveWalkSpeed, loadRunLook, saveRunLook, loadShapes, saveShapes, loadClub, saveClub, loadTopMeasures, saveTopMeasures } from "./ui/prefs.js";
 import { withRunPart } from "./model/run-look.js";
 import { setRunLook } from "./render/materials.js";
 import { walkSpeed } from "./model/route.js";
@@ -720,16 +720,23 @@ updaters.push(updateBlankCover);
 // "Top view" is the camera looking straight down, so a zoom or pan keeps the lines and Shooter's
 // eye (looking ahead) drops them, whichever way the camera got there.
 const distances = createDistanceOverlay(engine.groups.helper);
-let topDown = false;
+let topDown = false, topMeasures = loadTopMeasures();
 const camDir = new THREE.Vector3();
 function showDistances() {
-  distances.show(blankStage.on ? {} : screenDistances(editor.stage(), { top: topDown, selection: editor.state.selection }));
+  distances.show(blankStage.on ? {} : screenDistances(editor.stage(), { top: topDown && topMeasures, selection: editor.state.selection }));
   engine.requestRender();
 }
 updaters.push(showDistances);
 engine.onRender(() => {
   const down = looksStraightDown(engine.camera.getWorldDirection(camDir).toArray());
-  if (down !== topDown) { topDown = down; showDistances(); }
+  const toggle0 = document.getElementById("toolbar").measureToggle;
+  if (toggle0 && toggle0.hidden === down) toggle0.hidden = !down;     // also when the toolbar came after the first frame
+  if (down !== topDown) {
+    topDown = down;
+    const toggle = document.getElementById("toolbar").measureToggle;
+    if (toggle) toggle.hidden = !down;                // the checkbox shows only in Top view
+    showDistances();
+  }
 });
 updaters.push((state) => { const name = blankStage.on ? "No stage open" : state.history.present.name || "Untitled stage"; if (stageTitle.textContent !== name) stageTitle.textContent = name; requestAnimationFrame(placeStageTitle); });
 new ResizeObserver(() => placeStageTitle()).observe(document.querySelector(".viewport-wrap"));
@@ -743,7 +750,7 @@ rig.controls.addEventListener("start", () => setTimeout(() => {
 }, 0));
 updaters.push(
   createToolbar(document.getElementById("toolbar"), {
-    editor, rig, presets, onAbout: () => about.open(), onHelp: () => help.open(), onBriefing: () => briefing.open(), onPrint: () => printBrief(),
+    editor, rig, presets, measures: { get: () => topMeasures, set: (on) => { topMeasures = on; saveTopMeasures(on); showDistances(); } }, onAbout: () => about.open(), onHelp: () => help.open(), onBriefing: () => briefing.open(), onPrint: () => printBrief(),
     onSettings: () => settings.open(), onViewing: viewingFrom, walking: () => animator.playing(),
     onEyeState: (st) => { try { localStorage.setItem(`dsb:eye:${editor.stage().id}`, JSON.stringify(st)); } catch { /* private mode */ } },
   }),

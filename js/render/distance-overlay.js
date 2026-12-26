@@ -6,7 +6,9 @@ import { createLabel } from "./labels.js";
 
 const Y = 0.03;                 // just above the ground, under the props
 const LABEL_Y = 0.35;
-const LABEL_SCALE = 2.2;         // readable from Top view's height (prop labels are read up close)
+// Labels keep one size on screen however far the view zooms: a height in screen terms (with a
+// share of the view's height: text about 13 px on an 800 px tall view), not in metres.
+const LABEL_SCREEN_H = 0.013;
 const noPick = () => {};
 
 export function createDistanceOverlay(parent, { makeLabel = createLabel } = {}) {
@@ -36,7 +38,8 @@ export function createDistanceOverlay(parent, { makeLabel = createLabel } = {}) 
   function label(from, to, text) {
     const s = makeLabel(text);
     s.position.set((from[0] + to[0]) / 2, LABEL_Y, (from[1] + to[1]) / 2);
-    s.scale.multiplyScalar(LABEL_SCALE);
+    if (s.material) s.material.sizeAttenuation = false;
+    s.scale.multiplyScalar(LABEL_SCREEN_H / (s.scale.y || 1));
     s.raycast = noPick;
     return s;
   }

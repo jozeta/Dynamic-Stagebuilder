@@ -135,6 +135,10 @@ body { background: var(--lg-bg); overflow: hidden; }
 .camera-bar { position: absolute; top: var(--lg-space-s); left: var(--lg-space-s); display: flex; flex-wrap: wrap; gap: 2px;
   padding: 2px; border-radius: var(--lg-radius-control); max-width: calc(100% - 2 * var(--lg-space-s)); box-sizing: border-box; }
 .camera-bar .lg-btn { font-size: var(--lg-fs-small); color: var(--lg-text); }
+/* Beside Top: the Measurements checkbox (Top view only). */
+.camera-measures { display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--lg-space-s) 0 4px;
+  font-size: var(--lg-fs-small); color: var(--lg-text); cursor: pointer; min-height: 32px; }
+.camera-measures[hidden] { display: none; }
 /* The view pad (top right): faint arrows over the view, firmer under the pointer or while held. */
 .camera-pad { position: absolute; top: var(--lg-space-s); right: max(var(--lg-space-s), env(safe-area-inset-right)); display: flex; gap: var(--lg-space-s);
   align-items: center; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -171,7 +175,7 @@ body { background: var(--lg-bg); overflow: hidden; }
 
 /* Touch screens (iPad): every control at least 44 px. */
 @media (pointer: coarse) {
-  .tool, .tool-text, .lib-item, .camera-bar .lg-btn, .hint .lg-btn, .rot-row .lg-btn { min-height: var(--lg-touch); }
+  .tool, .tool-text, .lib-item, .camera-bar .lg-btn, .camera-measures, .hint .lg-btn, .rot-row .lg-btn { min-height: var(--lg-touch); }
   .rot-row .lg-btn, .camera-bar .lg-btn { min-width: var(--lg-touch); }
   .help-topic, .tool { min-height: var(--lg-touch); }
   /* 16 px text in fields, so iPad Safari doesn't zoom the page when one gets focus. */

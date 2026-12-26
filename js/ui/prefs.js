@@ -37,3 +37,8 @@ const CLUB = "dsb:club";
 export function loadClub() { try { return cleanClub(JSON.parse(localStorage.getItem(CLUB) || "null")); } catch { return cleanClub(null); } }
 /** Save it; false when the browser's storage is full or unavailable. */
 export function saveClub(v) { try { localStorage.setItem(CLUB, JSON.stringify(cleanClub(v))); return true; } catch { return false; } }
+
+// Top view's measurements (the checkbox beside the Top button): shown unless hidden.
+const TOP_MEASURES = "dsb:top-measures";
+export function loadTopMeasures() { try { return localStorage.getItem(TOP_MEASURES) !== "false"; } catch { return true; } }
+export function saveTopMeasures(on) { try { localStorage.setItem(TOP_MEASURES, String(on === true)); } catch { /* private mode */ } }

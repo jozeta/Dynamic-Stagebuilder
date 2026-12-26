@@ -32,3 +32,17 @@ test("the same distances again rebuild nothing; nothing shown clears and frees i
   assert.equal(parent.children.length, 0);
   assert.ok(freed, "geometry disposed");
 });
+
+test("labels keep their size on screen when zooming: Top view's and the pair's", () => {
+  const parent = new THREE.Group();
+  const sprite = (text) => { const s = new THREE.Sprite(new THREE.SpriteMaterial()); s.userData.label = text; return s; };
+  const ov = createDistanceOverlay(parent, { makeLabel: sprite });
+  ov.show({ legs, pair: { from: [0, 5], to: [3, 9], text: "5.0 m" } });
+  const labels = [];
+  parent.traverse((o) => { if (o.isSprite) labels.push(o); });
+  assert.equal(labels.length, 3);
+  for (const s of labels) {
+    assert.equal(s.material.sizeAttenuation, false, `${s.userData.label} scales with the zoom`);
+    assert.ok(s.scale.y > 0 && s.scale.y < 0.1, "a fixed screen height");
+  }
+});
