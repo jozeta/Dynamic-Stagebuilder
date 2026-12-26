@@ -53,3 +53,11 @@ test("one, three or an unknown id: no pair", () => {
   assert.equal(screenDistances(s, { selection: [a, b, c] }).pair, null);
   assert.equal(screenDistances(s, { selection: [a, "nope"] }).pair, null);
 });
+
+test("Top view is the camera looking almost straight down, however it got there (zoom and pan keep it)", async () => {
+  const { looksStraightDown } = await import("../js/model/camera-view.js");
+  assert.equal(looksStraightDown([0, -1, 0]), true);
+  assert.equal(looksStraightDown([0.05, -0.998, 0.03]), true, "a zoom or pan in Top view");
+  assert.equal(looksStraightDown([0, -0.7, -0.7]), false, "Isometric");
+  assert.equal(looksStraightDown([0, 0, -1]), false, "Shooter's eye, looking ahead");
+});

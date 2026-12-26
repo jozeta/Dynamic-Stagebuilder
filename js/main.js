@@ -51,6 +51,7 @@ import { fadeFigures } from "./render/figure-fade.js";
 import { createSeeThrough } from "./render/see-through.js";
 import { createDistanceOverlay } from "./render/distance-overlay.js";
 import { screenDistances } from "./model/distances.js";
+import { looksStraightDown } from "./model/camera-view.js";
 import { createSurroundings } from "./ui/surroundings.js";
 import { createMineApi } from "./ui/mine-api.js";
 import { createBlankStage } from "./ui/blank-stage.js";
@@ -716,13 +717,20 @@ function updateBlankCover() {
 updaters.push(updateBlankCover);
 // Distances on screen: Top view shows the printed distance sheet's lines; two selected things a
 // faint line with their distance. In the helper group, so the printed picture leaves them out.
+// "Top view" is the camera looking straight down, so a zoom or pan keeps the lines and Shooter's
+// eye (looking ahead) drops them, whichever way the camera got there.
 const distances = createDistanceOverlay(engine.groups.helper);
+let topDown = false;
+const camDir = new THREE.Vector3();
 function showDistances() {
-  distances.show(blankStage.on ? {} : screenDistances(editor.stage(), { top: presets.active === "top", selection: editor.state.selection }));
+  distances.show(blankStage.on ? {} : screenDistances(editor.stage(), { top: topDown, selection: editor.state.selection }));
   engine.requestRender();
 }
 updaters.push(showDistances);
-presets.onChange(showDistances);
+engine.onRender(() => {
+  const down = looksStraightDown(engine.camera.getWorldDirection(camDir).toArray());
+  if (down !== topDown) { topDown = down; showDistances(); }
+});
 updaters.push((state) => { const name = blankStage.on ? "No stage open" : state.history.present.name || "Untitled stage"; if (stageTitle.textContent !== name) stageTitle.textContent = name; requestAnimationFrame(placeStageTitle); });
 new ResizeObserver(() => placeStageTitle()).observe(document.querySelector(".viewport-wrap"));
 // Turning the view (left drag on empty ground, one finger) with something selected turns it round

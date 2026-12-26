@@ -9,3 +9,6 @@ export function cleanCameraView(v) {
   if (Math.hypot(...v.position.map((p, i) => p - v.target[i])) < 1e-6) return null;
   return { position: [...v.position], target: [...v.target], fov: v.fov };
 }
+
+/** Is the camera looking (almost) straight down, as in Top view? dir: its unit view direction [x, y, z]. */
+export const looksStraightDown = (dir) => dir[1] < -0.97;
