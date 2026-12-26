@@ -105,6 +105,9 @@ training, and want a clear briefing sheet without drawing the map by hand.
   arrow buttons (*Look* round, *Fwd/Back*, *Up/Down*); the view is remembered
   per project, so a reload opens where you left off. Figures fade out as the camera comes close,
   and with something selected, any prop between the camera and it turns see-through.
+- **Distances on screen:** Top view draws the printed distance sheet's measured lines on the
+  ground, each with its length; with two things selected (props or the start box), a faint dashed
+  line joins them with the distance between their centres.
 - **Matches** of one or more stages, numbered in order, with the match name in every briefing and
   one print for the whole match.
 - **Projects** saved in the browser automatically, with JSON export and import, **Back up

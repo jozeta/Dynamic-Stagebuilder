@@ -49,6 +49,8 @@ import { createHelp } from "./ui/help.js";
 import { createAnimator } from "./render/animate.js";
 import { fadeFigures } from "./render/figure-fade.js";
 import { createSeeThrough } from "./render/see-through.js";
+import { createDistanceOverlay } from "./render/distance-overlay.js";
+import { screenDistances } from "./model/distances.js";
 import { createSurroundings } from "./ui/surroundings.js";
 import { createMineApi } from "./ui/mine-api.js";
 import { createBlankStage } from "./ui/blank-stage.js";
@@ -712,6 +714,15 @@ function updateBlankCover() {
   if (blankStage.on) blankCover.querySelector(".blank-cover-label").textContent = projects?.matchContext() ? "Create new stage within this match" : "Create new stage";
 }
 updaters.push(updateBlankCover);
+// Distances on screen: Top view shows the printed distance sheet's lines; two selected things a
+// faint line with their distance. In the helper group, so the printed picture leaves them out.
+const distances = createDistanceOverlay(engine.groups.helper);
+function showDistances() {
+  distances.show(blankStage.on ? {} : screenDistances(editor.stage(), { top: presets.active === "top", selection: editor.state.selection }));
+  engine.requestRender();
+}
+updaters.push(showDistances);
+presets.onChange(showDistances);
 updaters.push((state) => { const name = blankStage.on ? "No stage open" : state.history.present.name || "Untitled stage"; if (stageTitle.textContent !== name) stageTitle.textContent = name; requestAnimationFrame(placeStageTitle); });
 new ResizeObserver(() => placeStageTitle()).observe(document.querySelector(".viewport-wrap"));
 // Turning the view (left drag on empty ground, one finger) with something selected turns it round

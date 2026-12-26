@@ -4,6 +4,7 @@
 // tape: from A down range to B's distance, then across to B, each leg with its own length. Centre
 // to centre, in metres with one decimal. Pure: no DOM.
 import { propName } from "./props.js";
+import { isHidden } from "./layers.js";
 
 const round1 = (m) => Math.round(m * 10) / 10;
 
@@ -46,4 +47,21 @@ export function distancePairs(stage) {
     }
   }
   return pairs;
+}
+
+/**
+ * What the 3D view draws as distances: in Top view (top) the printed sheet's legs, hidden props left
+ * out; with exactly two things selected (props or the start box) a straight line centre to centre.
+ * { legs: [{ from, to, text }], pair: { from, to, text } | null }, points as [x, z] in metres.
+ */
+export function screenDistances(stage, { top = false, selection = [] } = {}) {
+  const shown = { ...stage, objects: stage.objects.filter((o) => !isHidden(stage, o)) };
+  const legs = top ? distancePairs(shown).flatMap((p) => p.legs.map((l) => ({ from: l.from, to: l.to, text: l.text }))) : [];
+  let pair = null;
+  if (selection.length === 2) {
+    const at = (id) => (id === "start" ? stage.start?.position : stage.objects.find((o) => o.id === id)?.position);
+    const [from, to] = selection.map(at);
+    if (from && to) pair = { from: [...from], to: [...to], text: `${round1(Math.hypot(to[0] - from[0], to[1] - from[1])).toFixed(1)} m` };
+  }
+  return { legs, pair };
 }

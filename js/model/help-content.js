@@ -58,6 +58,7 @@ export const HELP_TOPICS = Object.freeze([
   { id: "view", title: "Looking at the stage", icon: "frame", art: "camera",
     text: ["Drag the empty ground to orbit. Right-drag (two fingers on an iPad) to pan. Scroll or pinch to zoom.",
       "The buttons over the view jump to Isometric (a high overview of the whole stage), Top, Front and Shooter's eye. Frame all fits everything on screen.",
+      "Top view shows the distances between the props on the ground, the same measured lines as the printed distance sheet. Select two things (Shift or ⌘-click) to see a faint line between them with their distance.",
       "The faint arrows in the top-right corner steer the camera: Look pans and tilts, Move goes forward or back, Height raises or lowers it. Press and hold to keep moving.", "With something selected, turning the view (dragging the ground, or Look on the arrows) circles round it, and any prop in the way turns see-through so the selection stays in sight."],
     tips: ["Keys 1–4 pick the views, F frames everything.", "The printed 3D view uses the view you see when you print."] },
   { id: "settings", title: "Light and surroundings", icon: "sliders", art: "sun",
