@@ -206,3 +206,11 @@ export function renderMatchPrint(root, match, stages, { club = null } = {}) {
 export async function imagesReady(root) {
   await Promise.allSettled([...root.querySelectorAll("img")].map((img) => img.decode()));
 }
+
+/**
+ * Was the brief built by Print (at `at`, ms) recent enough for beforeprint to keep it? A print()
+ * that never fires afterprint (an ignored Safari prompt) must not pin an old brief for good.
+ */
+export function builtRecently(at, now = Date.now(), within = 3000) {
+  return at > 0 && now - at >= 0 && now - at < within;
+}

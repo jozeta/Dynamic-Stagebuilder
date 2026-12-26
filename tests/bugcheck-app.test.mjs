@@ -189,3 +189,10 @@ test("(32) the save alert says why storage is off", () => {
   assert.equal(blocked.tone, "lg-warn");
   assert.deepEqual(saveStatusText("error", { memory: false }), { text: "Not saved: storage error", tone: "lg-bad" });
 });
+
+test("(dec26-2) a brief built by Print is reused by beforeprint only right after, never for good", async () => {
+  const { builtRecently } = await import("../js/ui/print.js");
+  assert.equal(builtRecently(0, 5000), false, "never built");
+  assert.equal(builtRecently(1000, 1500), true, "the dialog opening just after Print");
+  assert.equal(builtRecently(1000, 1000 + 60000), false, "a later ⌘P after a print that never fired afterprint");
+});

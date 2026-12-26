@@ -23,7 +23,7 @@ import { attachShortcuts } from "./ui/shortcuts.js";
 import { createAbout } from "./ui/about.js";
 import { createBriefing } from "./ui/briefing.js";
 import { createSettings } from "./ui/settings.js";
-import { renderPrint, renderMatchPrint, imagesReady } from "./ui/print.js";
+import { renderPrint, renderMatchPrint, imagesReady, builtRecently } from "./ui/print.js";
 import { h, icon } from "./ui/dom.js";
 import { createStage, newStage } from "./model/stage.js";
 import { validateStage } from "./model/schema.js";
@@ -163,7 +163,7 @@ engine.onRender(() => fadeFigures(engine.groups.stage, engine.camera));   // fig
 // Lines and the route are left alone; in Shooter's eye or on a walk nothing is (that view is for
 // checking what the shooter can see).
 const seeThrough = createSeeThrough(engine.groups.stage, (id) => view.objectFor(id), { skip: (id) => id === "route" || editor.stage().lines.some((l) => l.id === id) });
-engine.onRender(() => { if (viewingList.length) seeThrough.clear(); else seeThrough.update(engine.camera, editor.state.selection, animator.active() ? performance.now() : 0); });
+engine.onRender(() => { if (viewingList.length) seeThrough.clear(); else seeThrough.update(engine.camera, editor.state.selection, animator.active() ? Math.floor(performance.now() / 100) : 0); });
 
 // Selecting something new brings its settings into view: the inspector unfolds.
 let shownSelection = [];
@@ -316,7 +316,7 @@ function snapshot() {
 const appUrl = () => `${location.origin}${location.pathname}`;
 // The brief is built, and its 3D image fully decoded, before the print dialog opens: a large image
 // that is still loading prints as a blank page 2. ⌘P / Ctrl+P (beforeprint) builds it too.
-let printReady = false;
+let printBuiltAt = 0;                       // when Print (or Print the match) built the print root
 async function buildPrint() {
   const root = document.getElementById("print");
   renderPrint(root, editor.stage(), snapshot(), { club: loadClub() });
@@ -324,16 +324,16 @@ async function buildPrint() {
 }
 async function printBrief() {
   await buildPrint();
-  printReady = true;              // until afterprint: Safari's print() returns before beforeprint fires
+  printBuiltAt = Date.now();      // Safari's print() returns before beforeprint fires
   window.print();
 }
 // Built afresh every time: the club's name and logo, the run's look and hidden props are not part
 // of the stage, so an unchanged stage may still print differently.
 window.addEventListener("beforeprint", () => {
-  if (printReady) return;                                         // Print (or Print the match) built it
+  if (builtRecently(printBuiltAt)) return;                        // Print (or Print the match) just built it
   renderPrint(document.getElementById("print"), editor.stage(), snapshot(), { club: loadClub() });
 });
-window.addEventListener("afterprint", () => { printReady = false; });
+window.addEventListener("afterprint", () => { printBuiltAt = 0; });
 
 // While Shooter's eye looks from the start ("start") or a shooting position, that marker (with its
 // man) and the selection helpers are hidden, as they would sit right round the camera; walking from
@@ -413,11 +413,11 @@ const blankStage = createBlankStage({
   close: () => closeStage(),
   keep: async (stage) => {
     await store.put(projectRecord(stage, { now: Date.now() }));
-    autosave.markSaved(stage);
+    autosave.markSaved(stage, null);         // a new project: never exported
     remember(stage.id);
     render(editor.state);
   },
-  markSaved: (stage) => autosave.markSaved(stage),
+  markSaved: (stage) => autosave.markSaved(stage, null),
 });
 async function closeStage(kind = null, matchName = "") {
   const name = blankStage.on ? "" : editor.stage().name || "The stage";
@@ -426,7 +426,7 @@ async function closeStage(kind = null, matchName = "") {
   editor.dispatch({ type: "load", stage: createStage({ name: "" }) });
   const blank = editor.stage();
   blankStage.start(blank);
-  autosave.markSaved(blank);
+  autosave.markSaved(blank, null);           // the closed project's export date stays with it
   remember(NONE);
   rig.preset("iso", blank);
   document.getElementById("toolbar")?.eyeSteps?.hide();
@@ -577,7 +577,7 @@ const projects = createProjects({
     const root = document.getElementById("print");
     renderMatchPrint(root, match, now, { club: loadClub() });
     await imagesReady(root);                 // the club logo on every page, loaded before the dialog
-    printReady = true;                       // until afterprint (see printBrief)
+    printBuiltAt = Date.now();               // see printBrief
     window.print();
   },
   currentId: () => (blankStage.on ? null : editor.stage().id),
