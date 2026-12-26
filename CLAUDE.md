@@ -37,7 +37,9 @@ npm run lint        # ESLint, including the unsafe-DOM rule
   posed man at the start, route = the run's route, walk motion and look, planner = suggested
   positions from sight lines (library stages), camera-view = validated remembered view)
 - `js/render/`: Three.js (engine, stage-view, builders/, environments/, camera, labels, picking, ground,
-  figure-fade = figures fade as the camera comes close, see-through = props in front of the selection turn see-through)
+  figure-fade = figures fade as the camera comes close, see-through = props in front of the selection turn see-through,
+  wear = the wear shader layer on every opaque material (one shared strength uniform) and what the contact
+  shadow pass leaves out; the engine loads that pass (vendored GTAOPass) only when look.contactShadows is on)
 - `js/ui/`: Låda Glass panels (toolbar, library, inspector, stats, settings with Environment/View/Props tabs,
   projects in the left panel, layers = the On stage list, context-menu = the right-click menu; the side
   panels dock with Låda Glass's `LadaGlass.dock` (main.js), prefs = per-browser preferences, help,

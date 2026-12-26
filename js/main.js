@@ -304,7 +304,7 @@ function snapshot() {
   const ratio = engine.renderer.getPixelRatio();
   engine.renderer.setPixelRatio(Math.min(4, 2000 / canvas.clientWidth));
   engine.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-  engine.renderer.render(engine.scene, engine.camera);
+  engine.renderNow();                         // with the look's wear and contact shadows
   const url = canvas.toDataURL("image/jpeg", 0.92);    // much smaller than PNG, so it loads in time
   engine.renderer.setPixelRatio(ratio);
   engine.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);

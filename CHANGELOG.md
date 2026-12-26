@@ -4,6 +4,14 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 ## Unreleased
 
+- A more lived-in look: every prop and surroundings element (walls, barrels, targets, steel, cars,
+  the tyre wall, concrete, berms and buildings) now shows some wear: grime, a band of dust rising
+  from the ground and fine dents that catch the light. *Settings → Environment → Wear and dirt*
+  sets how much (0 % is the clean look from before, 50 % by default).
+- Contact shadows: soft shading where props stand on the ground and meet each other, so nothing
+  seems to float. On by default; *Settings → Environment → Contact shadows* turns it off on slower
+  devices. The printed 3D view uses both.
+
 ## 0.16.0 (2026-12-26)
 
 - Tyre wall surroundings: the Outdoor range with the bay ringed by car tyres stacked five or six
