@@ -96,4 +96,8 @@ export function icon(name) {
 export const rowIcon = (name, label, onclick, { danger = false } = {}) =>
   h("button", { type: "button", class: `row-icon${danger ? " is-danger" : ""}`, "aria-label": label, title: label, onclick }, [icon(name)]);
 
-export const isTyping = (el) => !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+// Typing in a field, or using a dropdown or slider, keeps keys for it; a ticked checkbox, a radio or a
+// button keeps focus but takes no keys the shortcuts need (Space aside), so they don't block them.
+const KEYLESS_INPUTS = new Set(["checkbox", "radio", "button", "submit", "reset"]);
+export const isTyping = (el) => !!el && (el.isContentEditable || ["TEXTAREA", "SELECT"].includes(el.tagName)
+  || (el.tagName === "INPUT" && !KEYLESS_INPUTS.has(String(el.type || "").toLowerCase())));
