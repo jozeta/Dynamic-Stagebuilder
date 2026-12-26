@@ -84,7 +84,10 @@ export const BLUEPRINT_LOOK = Object.freeze({ hour: 11, sun: 0.85, ambient: 1.05
 // Industrial (indoors): lit by the hall's lamps, a little dust in the air, softer shadows.
 export const INDUSTRIAL_LOOK = Object.freeze({ ...TECHNICAL_LOOK, sun: 0.9, ambient: 1, softness: 5, shadowStrength: 0.5, haze: 0.06, exposure: 1.05, walls: true, gridIntensity: null });
 
-/** The light defaults for a surroundings name ("outdoor", "technical", "blueprint" or "industrial"). */
+/** The outdoor ranges: Outdoor and Tyre wall (the same ground, banks, plants, sky and light). */
+export const outdoorRange = (environment) => environment === "outdoor" || environment === "tyres";
+
+/** The light defaults for a surroundings name ("outdoor", "tyres", "technical", "blueprint" or "industrial"). */
 export const lookDefaults = (environment) => (environment === "technical" || String(environment).startsWith("custom:") ? TECHNICAL_LOOK
   : environment === "blueprint" ? BLUEPRINT_LOOK : environment === "industrial" ? INDUSTRIAL_LOOK : LOOK_DEFAULTS);
 const sameLook = (a, b) => Object.keys(b).every((k) => a?.[k] === b[k]);

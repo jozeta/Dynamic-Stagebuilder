@@ -10,7 +10,7 @@ import { WALK_SPEEDS } from "../model/route.js";
 import { RUN_PARTS, RUN_COLORS } from "../model/run-look.js";
 import { LIBRARY_GROUPS, MARKINGS, isShown, setShown } from "../model/visibility.js";
 import { PROPS } from "../model/props.js";
-import { GROUNDS, FOLIAGE, WEATHERS, groundTone, gridTone, switchLosesSettings } from "../model/look.js";
+import { GROUNDS, FOLIAGE, WEATHERS, groundTone, gridTone, switchLosesSettings, outdoorRange } from "../model/look.js";
 
 // Grid colours offered as swatches (any colour can be picked as well).
 const GRID_COLORS = [["#e2eeff", "Pale blue (Blueprint)"], ["#ffffff", "White"], ["#c8ccd2", "Light grey"], ["#55585c", "Dark grey (Technical)"],
@@ -275,7 +275,7 @@ export function createSettings({ editor, panel, docked = false, modal = panel.ta
     }
     const rows = SLIDERS.map(([key, label, min, max, step, show]) => {
       const id = `set-${key}`;
-      const off = (OUTDOOR_ONLY.has(key) && st.environment !== "outdoor") || (WEATHER_KEYS.has(key) && !hasWeather(st.environment));     // haze and clouds: the Outdoor range only
+      const off = (OUTDOOR_ONLY.has(key) && !outdoorRange(st.environment)) || (WEATHER_KEYS.has(key) && !hasWeather(st.environment));     // haze and clouds: the Outdoor range only
       const out = h("output", { for: id, class: "lg-mono settings-value", text: show(look[key]) });
       const input = h("input", { type: "range", class: "lg-slider", id, min, max, step, value: String(look[key]), disabled: off,
         title: off ? `${label} applies ${WEATHER_KEYS.has(key) ? "out of doors" : "to the Outdoor surroundings"}` : null,
@@ -366,9 +366,9 @@ export function createSettings({ editor, panel, docked = false, modal = panel.ta
     }
     body.replaceChildren(...[
       h("div", { class: "settings-row" }, [h("label", { for: "set-env", text: "Surroundings" }), env]),
-      st.environment === "outdoor" ? h("div", { class: "settings-row" }, [h("label", { for: "set-ground", text: "Ground" }), groundSel]) : null,
-      st.environment === "outdoor" ? h("div", { class: "settings-row" }, [h("label", { for: "set-foliage", text: "Foliage" }), foliageSel]) : null,
-      ...(st.environment === "outdoor" ? outdoorGridRows(look) : []),
+      outdoorRange(st.environment) ? h("div", { class: "settings-row" }, [h("label", { for: "set-ground", text: "Ground" }), groundSel]) : null,
+      outdoorRange(st.environment) ? h("div", { class: "settings-row" }, [h("label", { for: "set-foliage", text: "Foliage" }), foliageSel]) : null,
+      ...(outdoorRange(st.environment) ? outdoorGridRows(look) : []),
       ...(hasWeather(st.environment) ? [
         h("div", { class: "settings-row" }, [h("label", { for: "set-weather", text: "Weather" }), weatherSel]),
         look.weather && look.weather !== "none" ? row.weatherAmount : null,

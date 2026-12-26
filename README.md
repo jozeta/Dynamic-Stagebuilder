@@ -85,8 +85,10 @@ training, and want a clear briefing sheet without drawing the map by hand.
   start, listed in the briefing.
 - **Animated moving targets** (swingers, drop turners, clamshells, movers, Texas stars, plate racks,
   dueling trees, poppers) with a per-prop switch and one Play / Pause button.
-- **Four surroundings,** Outdoor (a dirt range with earth banks, bushes and trees, stones, a
-  choice of sand, light sand, dark sand, red dirt or gravel, and an optional ground grid), Technical
+- **Five surroundings,** Outdoor (a dirt range with earth banks, bushes and trees, stones, a
+  choice of sand, light sand, dark sand, red dirt or gravel, and an optional ground grid), Tyre wall
+  (the same range with the bay ringed by car tyres stacked five or six high along its sides and
+  back, a concrete retaining wall behind them, following tapered and other bay shapes), Technical
   (grey floor, grid), Blueprint (an endless, worn blue drafting sheet with grid, title block,
   comments, arrows and stamps) and Industrial (a worn indoor factory hall, with a roof you can hide
   and an optional floor grid). Every surroundings' grid can be turned on or off in Settings.
@@ -341,7 +343,7 @@ Stage settings are in the left panel's *Projects* tab while a stage is open (its
 | Grid snap | Positions snap to this grid: off, 0.1, 0.25, 0.5 or 1 m (*Snap to the grid* in the right-click menu turns it on/off) | 0.25 m |
 | Object snap | Toolbar *Objects*: a wall's end jumps onto another wall's end within 35 cm | On |
 | Angle snap | Rotations snap to this step: off, 5°, 15°, 45° or 90° | 15° |
-| Surroundings | *Settings* (a tab of the right-hand panel; a dropdown): Outdoor (dirt range), Technical (grey floor, grid), Blueprint (drafting sheet) or Industrial (an indoor factory hall, lit from overhead); never moves the stage | Outdoor |
+| Surroundings | *Settings* (a tab of the right-hand panel; a dropdown): Outdoor (dirt range), Tyre wall (the dirt range ringed by stacked tyres and a concrete wall), Technical (grey floor, grid), Blueprint (drafting sheet) or Industrial (an indoor factory hall, lit from overhead); never moves the stage | Outdoor |
 | Ground | *Settings* (Outdoor): sand, light sand, dark sand, red dirt or gravel | Gravel |
 | Foliage | *Settings* (Outdoor): mixed broadleaf, Nordic, desert, savanna, tropical or bare banks | Nordic |
 | Grid on the ground | *Settings* (Outdoor): 1 m squares on the ground, a stronger line every 5 m; *Grid opacity* 5–100 % | Off, 35 % |

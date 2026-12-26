@@ -84,7 +84,7 @@ export function putBackPieces(stage, pieces) {
 }
 
 /** Are My surroundings (and New from a plan) offered with these surroundings? Not on Outdoor, Blueprint or Industrial. */
-export const offersPlans = (environment) => !["outdoor", "blueprint", "industrial"].includes(environment);
+export const offersPlans = (environment) => !["outdoor", "tyres", "blueprint", "industrial"].includes(environment);
 
 /**
  * A point on the plan image (pixels: x right, y down) on the ground ([x, z] metres), placed as the

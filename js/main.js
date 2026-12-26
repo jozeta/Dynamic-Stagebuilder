@@ -52,6 +52,7 @@ import { createSeeThrough } from "./render/see-through.js";
 import { createDistanceOverlay } from "./render/distance-overlay.js";
 import { screenDistances } from "./model/distances.js";
 import { looksStraightDown } from "./model/camera-view.js";
+import { outdoorRange } from "./model/look.js";
 import { createSurroundings } from "./ui/surroundings.js";
 import { createMineApi } from "./ui/mine-api.js";
 import { createBlankStage } from "./ui/blank-stage.js";
@@ -779,7 +780,7 @@ playButton = (() => {
     // Shown when props are animated, or when there are shooting positions to walk between.
     const st = editor.stage();
     const positions = st.objects.some((o) => o.type === "shooting-position");
-    const clouds = st.settings.environment === "outdoor" && (st.settings.look?.clouds ?? 0) > 0.01 && (st.settings.look?.cloudSpeed ?? 0) > 0;
+    const clouds = outdoorRange(st.settings.environment) && (st.settings.look?.clouds ?? 0) > 0.01 && (st.settings.look?.cloudSpeed ?? 0) > 0;
     // Rain, snow or wind in the plants: only where there is weather (not in a hall or on the blueprint).
     const outdoors = !["industrial", "blueprint"].includes(st.settings.environment);
     const lk = st.settings.look ?? {};
