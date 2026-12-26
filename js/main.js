@@ -58,7 +58,7 @@ import { createMineApi } from "./ui/mine-api.js";
 import { createBlankStage } from "./ui/blank-stage.js";
 import { trackPresets } from "./ui/camera-presets.js";
 import { libraryStage, STAGE_LIBRARY } from "./model/stage-library.js";
-import { loadHidden, saveHidden, loadView, saveView, loadWalkSpeed, saveWalkSpeed, loadRunLook, saveRunLook, loadShapes, saveShapes, loadClub, saveClub, loadTopMeasures, saveTopMeasures } from "./ui/prefs.js";
+import { loadHidden, saveHidden, loadView, saveView, loadWalkSpeed, saveWalkSpeed, loadRunLook, saveRunLook, loadShapes, saveShapes, loadClub, saveClub, loadTopMeasures, saveTopMeasures, loadContactShadows, saveContactShadows } from "./ui/prefs.js";
 import { withRunPart } from "./model/run-look.js";
 import { setRunLook } from "./render/materials.js";
 import { walkSpeed } from "./model/route.js";
@@ -77,6 +77,7 @@ const canvas = document.getElementById("viewport");
 let engine;
 try {
   engine = createEngine(canvas);
+  engine.setContactShadows(loadContactShadows());
 } catch (err) {
   showViewportError(err);
   throw err;
@@ -852,6 +853,8 @@ settings = createSettings({
   },
   getHidden: () => hiddenProps,
   onHidden: (next) => { hiddenProps = next; saveHidden(next); library.setHidden(next); },
+  getContactShadows: loadContactShadows,
+  onContactShadows: (on) => { saveContactShadows(on); engine.setContactShadows(on); },
   getSpeed: () => speed,
   onSpeed: (id) => { speed = walkSpeed(id).id; saveWalkSpeed(speed); rig.setPace(walkSpeed(speed).pace); },
   getRunLook: () => runLook,

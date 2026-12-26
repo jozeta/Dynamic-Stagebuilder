@@ -23,8 +23,8 @@ export const WEATHERS = Object.freeze([
 const WEATHER_IDS = WEATHERS.map((w) => w.id);
 const WEATHER = { weather: "none", weatherAmount: 0.6, windStrength: 0.3 };
 // Wear: grime, dust at the base and fine dents on every prop and surroundings element (0 = clean,
-// 1 = well used), and contact shadows: the soft shading where things meet the ground and each other.
-const WEAR = { wear: 0.5, contactShadows: true };
+// 1 = well used). (Contact shadows are a per-browser choice: ui/prefs.js.)
+const WEAR = { wear: 0.5 };
 // Outdoor: a 1 m grid on the ground, off by default, with its own opacity.
 const OUTDOOR_GRID = { outdoorGrid: false, outdoorGridOpacity: 0.35, roof: true };       // roof: Industrial's Show roof
 /** Each surroundings' own grid: Blueprint's pale ink lines, Technical's dark tile seams (intensity 1 = as drawn). */

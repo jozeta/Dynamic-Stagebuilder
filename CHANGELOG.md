@@ -10,7 +10,9 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
   sets how much (0 % is the clean look from before, 50 % by default).
 - Contact shadows: soft shading where props stand on the ground and meet each other, so nothing
   seems to float. On by default; *Settings → Environment → Contact shadows* turns it off on slower
-  devices. The printed 3D view uses both.
+  devices, and that choice is kept in this browser (switching surroundings or opening a shared
+  stage leaves it as it is). The printed 3D view uses both. Fault lines, painted lines, the start
+  marker and a custom surroundings' plan drawing stay clean.
 
 ## 0.16.0 (2026-12-26)
 

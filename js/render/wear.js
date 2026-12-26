@@ -75,10 +75,10 @@ export function wearMaterial(m) {
   return true;
 }
 
-/** Wear every material in a tree, except the ground's (it has its own photo surface). */
+/** Wear every material in a tree, except the ground's (its own photo surface) and a plan drawing's. */
 export function wearTree(root) {
   root.traverse((o) => {
-    if (!o.isMesh || o.userData.ground) return;
+    if (!o.isMesh || o.userData.ground || o.userData.plan) return;
     if (Array.isArray(o.material)) o.material.forEach(wearMaterial);
     else wearMaterial(o.material);
   });
@@ -93,4 +93,11 @@ export function hiddenFromContactShadows(o) {
   if (o.isLine || o.isPoints || o.isSprite) return true;
   if (!o.isMesh) return false;
   return [].concat(o.material).some((m) => m && (m.transparent || m.alphaTest > 0 || m.alphaToCoverage));
+}
+
+/** Run `fn` with these objects hidden, then give each back the visibility it had (even if `fn` throws). */
+export function whileHidden(objects, fn) {
+  const was = objects.map((o) => o.visible);
+  for (const o of objects) o.visible = false;
+  try { return fn(); } finally { objects.forEach((o, i) => { o.visible = was[i]; }); }
 }

@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { createEnvironment, applyLook } from "./environments/index.js";
 import { cloudDrift } from "../model/look.js";
-import { wearTree, wearStrength, hiddenFromContactShadows } from "./wear.js";
+import { wearTree, wearStrength, hiddenFromContactShadows, whileHidden } from "./wear.js";
 
 export function createEngine(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -27,7 +27,7 @@ export function createEngine(canvas) {
   groups.helper.name = "helper";
   scene.add(groups.environment, groups.stage, groups.helper);
 
-  // Contact shadows (look.contactShadows): a screen-space ambient occlusion pass, loaded the first
+  // Contact shadows (a per-browser choice, setContactShadows): a screen-space ambient occlusion pass, loaded the first
   // time it is switched on. It leaves out the helpers and whatever is not a solid surface.
   let contact = null, contactWanted = false, contactLoading = null;
   function loadContact() {
@@ -50,8 +50,7 @@ export function createEngine(canvas) {
       ao._renderOverride = (...args) => {
         const hidden = [groups.helper];
         scene.traverseVisible((o) => { if (o !== groups.helper && hiddenFromContactShadows(o)) hidden.push(o); });
-        for (const o of hidden) o.visible = false;
-        try { drawDepthAndNormals(...args); } finally { for (const o of hidden) o.visible = true; }
+        whileHidden(hidden, () => drawDepthAndNormals(...args));     // each keeps its own visibility after
       };
       composer.addPass(ao);
       composer.addPass(new OutputPass());
@@ -108,8 +107,6 @@ export function createEngine(canvas) {
     scene.fog = env.fog;
     renderer.toneMappingExposure = env.exposure ?? 1.05;
     wearStrength.value = look.wear ?? 0.5;
-    contactWanted = look.contactShadows !== false;
-    if (contactWanted) loadContact();
     requestRender();
   }
 
@@ -138,6 +135,8 @@ export function createEngine(canvas) {
 
   return {
     scene, camera, renderer, groups, requestRender, renderNow, resize, setEnvironment, setLook,
+    /** Contact shadows on or off (Settings → Environment, kept per browser). */
+    setContactShadows(on) { contactWanted = on === true; if (contactWanted) loadContact(); requestRender(); },
     onRender(fn) { renderHooks.push(fn); },
     /** Move the rain or snow to where `seconds` of Play have brought it; true while something falls. */
     tickWeather(seconds) { return env?.weather ? env.weather.tick(seconds) : false; },

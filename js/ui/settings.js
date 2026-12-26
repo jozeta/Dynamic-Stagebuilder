@@ -48,7 +48,8 @@ const WEATHER_KEYS = new Set(["wind", "weatherAmount", "windStrength"]);
 const hasWeather = (env) => !["industrial", "blueprint"].includes(env);
 
 export function createSettings({ editor, panel, docked = false, modal = panel.tagName === "DIALOG", hide = [], onToggle = () => {}, getHidden = () => ({ categories: [], props: [] }), onHidden = () => {}, mine = null,
-  getSpeed = () => "sprint", onSpeed = () => {}, getRunLook = () => null, onRunLook = () => {} }) {
+  getSpeed = () => "sprint", onSpeed = () => {}, getRunLook = () => null, onRunLook = () => {},
+  getContactShadows = () => true, onContactShadows = () => {} }) {
   const d = (a) => editor.dispatch(a);
   const body = h("div", { class: "settings-body" });
   const lookPane = h("div", { id: "settings-look", role: "tabpanel", "aria-labelledby": "settings-tab-look" }, [
@@ -292,8 +293,9 @@ export function createSettings({ editor, panel, docked = false, modal = panel.ta
     clock.checked = auto;
     const shadows = h("input", { type: "checkbox", class: "lg-toggle", id: "set-shadows", onchange: (e) => d({ type: "setLook", patch: { shadows: e.target.checked } }) });
     shadows.checked = look.shadows;
-    const contactShadows = h("input", { type: "checkbox", class: "lg-toggle", id: "set-contact-shadows", onchange: (e) => d({ type: "setLook", patch: { contactShadows: e.target.checked } }) });
-    contactShadows.checked = look.contactShadows !== false;
+    // Kept per browser, not with the stage: a slow device turns them off once.
+    const contactShadows = h("input", { type: "checkbox", class: "lg-toggle", id: "set-contact-shadows", onchange: (e) => onContactShadows(e.target.checked) });
+    contactShadows.checked = getContactShadows();
     // The Outdoor range floor (the other surroundings have their own fixed floor).
     const groundSel = h("select", { class: "lg-select", id: "set-ground", onchange: (e) => d({ type: "setLook", patch: { ground: e.target.value } }) },
       GROUNDS.map((g) => h("option", { value: g.id, text: g.name })));

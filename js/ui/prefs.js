@@ -42,3 +42,7 @@ export function saveClub(v) { try { localStorage.setItem(CLUB, JSON.stringify(cl
 const TOP_MEASURES = "dsb:top-measures";
 export function loadTopMeasures() { try { return localStorage.getItem(TOP_MEASURES) !== "false"; } catch { return true; } }
 export function saveTopMeasures(on) { try { localStorage.setItem(TOP_MEASURES, String(on === true)); } catch { /* private mode */ } }
+// Contact shadows (Settings → Environment): on unless this browser turned them off (a slow device).
+const CONTACT_SHADOWS = "dsb:contact-shadows";
+export function loadContactShadows() { try { return localStorage.getItem(CONTACT_SHADOWS) !== "false"; } catch { return true; } }
+export function saveContactShadows(on) { try { localStorage.setItem(CONTACT_SHADOWS, String(on === true)); } catch { /* private mode */ } }
