@@ -210,12 +210,14 @@ export async function imagesReady(root) {
 /**
  * Keeps the print root that Print (or Print the match) built for its own dialog: beforeprint leaves
  * it alone while held. Safari's print() returns before its prompt is answered, so no time limit;
- * it is let go when printing ends (afterprint) or at the next click or key press (a later ⌘P, or a
- * print() that never fired afterprint), so an old brief is never kept for good.
+ * it is let go when printing ends (afterprint), or at a click or key press from a second after
+ * Print on (a later ⌘P, or a print() that never fired afterprint), so an old brief is never kept for
+ * good. The first second ignores them: one landing just after Print must not drop a match print.
  */
-export function createPrintHold(target = window) {
-  let held = false;
-  const release = () => { held = false; };
-  for (const type of ["afterprint", "keydown", "pointerdown"]) target.addEventListener(type, release, { capture: true });
-  return { hold() { held = true; }, get held() { return held; } };
+export function createPrintHold(target = window, { now = () => Date.now(), grace = 1000 } = {}) {
+  let held = false, since = 0;
+  target.addEventListener("afterprint", () => { held = false; }, { capture: true });
+  const later = () => { if (now() - since >= grace) held = false; };
+  for (const type of ["keydown", "pointerdown"]) target.addEventListener(type, later, { capture: true });
+  return { hold() { held = true; since = now(); }, get held() { return held; } };
 }

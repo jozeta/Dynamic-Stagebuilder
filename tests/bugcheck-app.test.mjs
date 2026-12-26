@@ -190,19 +190,23 @@ test("(32) the save alert says why storage is off", () => {
   assert.deepEqual(saveStatusText("error", { memory: false }), { text: "Not saved: storage error", tone: "lg-bad" });
 });
 
-test("(dec26-2) a brief built by Print is kept for its dialog however long it takes, and dropped at the next click or key", async () => {
+test("(dec26-2) a brief built by Print is kept for its dialog however long it takes, and dropped at a later click or key", async () => {
   const { createPrintHold } = await import("../js/ui/print.js");
   const target = new EventTarget();
-  const hold = createPrintHold(target);
+  let t = 0;
+  const hold = createPrintHold(target, { now: () => t });
   assert.equal(hold.held, false, "nothing built");
   hold.hold();
+  t = 300; target.dispatchEvent(new Event("keydown"));     // a key or tap landing just after Print
+  assert.equal(hold.held, true, "not let go right after Print");
+  t = 60000;
   assert.equal(hold.held, true, "Safari's prompt can take any time: still the built one");
   target.dispatchEvent(new Event("afterprint"));
   assert.equal(hold.held, false, "printed");
-  hold.hold();
+  hold.hold(); t += 5000;
   target.dispatchEvent(new Event("keydown"));                 // ⌘P later, after a print() that never fired afterprint
-  assert.equal(hold.held, false, "the next key press builds afresh");
-  hold.hold();
+  assert.equal(hold.held, false, "a later key press builds afresh");
+  hold.hold(); t += 5000;
   target.dispatchEvent(new Event("pointerdown"));
-  assert.equal(hold.held, false, "so does the next click");
+  assert.equal(hold.held, false, "so does a later click");
 });
