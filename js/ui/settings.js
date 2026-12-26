@@ -26,6 +26,8 @@ const SLIDERS = [
   ["shadowStrength", "Shadow strength", 0, 1, 0.05, (v) => `${Math.round(v * 100)} %`],
   ["haze", "Haze", 0, 1, 0.05, (v) => (v ? `${Math.round(v * 100)} %` : "Clear")],
   ["exposure", "Exposure", 0.5, 1.6, 0.05, (v) => v.toFixed(2)],
+  // Grime, dust at the base and fine dents on every prop and surroundings element.
+  ["wear", "Wear and dirt", 0, 1, 0.05, (v) => (v > 0.01 ? `${Math.round(v * 100)} %` : "Clean")],
   // Outdoor clouds; they drift with Play on.
   ["clouds", "Clouds", 0, 1, 0.05, (v) => (v > 0.01 ? `${Math.round(v * 100)} %` : "Clear")],
   ["cloudSpeed", "Cloud speed", 0, 3, 0.1, (v) => (v ? `${Math.round(v * 100)} %` : "Still")],
@@ -46,7 +48,8 @@ const WEATHER_KEYS = new Set(["wind", "weatherAmount", "windStrength"]);
 const hasWeather = (env) => !["industrial", "blueprint"].includes(env);
 
 export function createSettings({ editor, panel, docked = false, modal = panel.tagName === "DIALOG", hide = [], onToggle = () => {}, getHidden = () => ({ categories: [], props: [] }), onHidden = () => {}, mine = null,
-  getSpeed = () => "sprint", onSpeed = () => {}, getRunLook = () => null, onRunLook = () => {} }) {
+  getSpeed = () => "sprint", onSpeed = () => {}, getRunLook = () => null, onRunLook = () => {},
+  getContactShadows = () => true, onContactShadows = () => {} }) {
   const d = (a) => editor.dispatch(a);
   const body = h("div", { class: "settings-body" });
   const lookPane = h("div", { id: "settings-look", role: "tabpanel", "aria-labelledby": "settings-tab-look" }, [
@@ -290,6 +293,9 @@ export function createSettings({ editor, panel, docked = false, modal = panel.ta
     clock.checked = auto;
     const shadows = h("input", { type: "checkbox", class: "lg-toggle", id: "set-shadows", onchange: (e) => d({ type: "setLook", patch: { shadows: e.target.checked } }) });
     shadows.checked = look.shadows;
+    // Kept per browser, not with the stage: a slow device turns them off once.
+    const contactShadows = h("input", { type: "checkbox", class: "lg-toggle", id: "set-contact-shadows", onchange: (e) => onContactShadows(e.target.checked) });
+    contactShadows.checked = getContactShadows();
     // The Outdoor range floor (the other surroundings have their own fixed floor).
     const groundSel = h("select", { class: "lg-select", id: "set-ground", onchange: (e) => d({ type: "setLook", patch: { ground: e.target.value } }) },
       GROUNDS.map((g) => h("option", { value: g.id, text: g.name })));
@@ -383,6 +389,9 @@ export function createSettings({ editor, panel, docked = false, modal = panel.ta
       row.sun, row.ambient,
       h("div", { class: "settings-row" }, [h("label", { for: "set-shadows", text: "Shadows" }), shadows]),
       ...["softness", "shadowStrength", "haze", "exposure", "clouds", "cloudShadow", "cloudSpeed"].map((k) => row[k]),
+      h("div", { class: "settings-row" }, [h("label", { for: "set-contact-shadows", text: "Contact shadows" }), contactShadows]),
+      h("p", { class: "lg-muted hint-text", text: "Soft shading where props meet the ground. Turn it off if moving the view feels slow on this device." }),
+      row.wear,
       h("p", { class: "lg-muted", text: "Saved with this stage and used for the printed 3D view. Changing these is not an undo step." }),
     ].filter(Boolean));
   }

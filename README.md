@@ -370,6 +370,8 @@ Stage settings are in the left panel's *Projects* tab while a stage is open (its
 | Shadow strength | *Settings*: 0–100 %; lower makes shadows lighter | 55 % (only the props' shadows) |
 | Haze | *Settings*: 0 (clear) – 100 % (Outdoor only) | Outdoor 15 % |
 | Exposure | *Settings*: 0.5–1.6 | 1.00 |
+| Contact shadows | *Settings → Environment*: on/off; soft shading where props meet the ground and each other (turn it off if the view feels slow on an older iPad); kept per browser, not with the stage | On |
+| Wear and dirt | *Settings → Environment*: 0 % (clean, as built) – 100 % (well used); grime, a band of dust from the ground up and fine dents on every prop and surroundings element | 50 % |
 | Clouds | *Settings → Environment* (Outdoor): 0 % (clear) – 100 % | 45 % |
 | Cloud speed | *Settings → Environment* (Outdoor): 0 (still) – 300 %; 100 % ≈ 8 m/s; they move only with Play on | 50 % |
 | Weather | *Settings → Environment* (out of doors): None, Rain or Snow; it falls while Play is on | None |

@@ -485,6 +485,8 @@ const worn = (set, fallback, { bumpScale = 1, ...extra } = {}) => std({ roughnes
 // ISO container paint: the sides (and rails, posts, roof) and the doors, faded, rusty and dirty.
 const CONTAINER_PAINTS = { blue: "#2c5384", red: "#9a3226", green: "#3f5f3a", grey: "#8a8f93", rust: "#7c4a2e" };
 
+// Markings and handles stay as painted: the wear layer (render/wear.js) leaves them out.
+const clean = (m) => { m.userData.noWear = true; return m; };
 const specs = {
   "target-tan": () => mapped(cardboard, 0xcfa06a, { roughness: 0.95 }),
   "card-classic-ipsc": card(CARD_INK, "classic", "ipsc"),
@@ -498,7 +500,7 @@ const specs = {
   "panel-grey": () => mapped(steelSheet, 0xc9ced2, { roughness: 0.55, metalness: 0.12 }),
   "card-edge": () => std({ color: 0x8b6a45, roughness: 1 }),
   "route-line": () => new THREE.MeshBasicMaterial({ color: 0xd2d6dc, side: THREE.DoubleSide, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }),
-  "route-handle": () => std({ color: 0xffffff, emissive: 0xd2d6dc, emissiveIntensity: 0.5, roughness: 0.4 }),
+  "route-handle": () => clean(std({ color: 0xffffff, emissive: 0xd2d6dc, emissiveIntensity: 0.5, roughness: 0.4 })),
   "route-pick": () => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false, side: THREE.DoubleSide }),
   "position-ring": () => new THREE.MeshBasicMaterial({ color: 0xd2d6dc, side: THREE.DoubleSide, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }),
   "position-ghost": () => new THREE.MeshStandardMaterial({ color: 0xd8dbe0, transparent: true, opacity: 0.5, roughness: 0.6, depthWrite: false, side: THREE.DoubleSide }),
@@ -526,7 +528,7 @@ const specs = {
     ...(hasDom ? { map: chainLinkMesh().map } : { color: 0x9aa0a4, transparent: true, opacity: 0.4 }) }),
   "galv-steel": () => worn(galvanised, 0xa3a9ac, { roughness: 0.5, metalness: 0.65 }),
   "hole-dark": () => std({ color: 0x0b0b0c, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-  "line-white": () => std({ color: 0xf2f2ee, roughness: 0.7 }),
+  "line-white": () => clean(std({ color: 0xf2f2ee, roughness: 0.7 })),
   "activator-red": () => std({ color: 0xb3261e, roughness: 0.6, metalness: 0.3 }),
   rope: () => std({ color: 0xb79a6a, roughness: 1 }),
   "hard-cover": () => std({ color: 0x141414, roughness: 0.95, side: THREE.DoubleSide }),
@@ -587,9 +589,9 @@ const specs = {
   "light-red": () => std({ color: 0xb0201a, roughness: 0.3, emissive: 0x300000 }),
   "light-white": () => std({ color: 0xf4f0d8, roughness: 0.2, emissive: 0x302a10 }),
   "anti-slip": () => std({ color: 0x2b2a28, roughness: 1 }),
-  "fault-red": () => std({ color: 0xa4493f, roughness: 0.75 }),            // weathered painted red, not a bright one
+  "fault-red": () => clean(std({ color: 0xa4493f, roughness: 0.75 })),            // weathered painted red, not a bright one
   "area-fill": () => new THREE.MeshBasicMaterial({ color: 0xa4493f, transparent: true, opacity: 0.06, depthWrite: false }),
-  "start-marker": () => std({ color: 0xf0f0f0, roughness: 0.8 }),
+  "start-marker": () => clean(std({ color: 0xf0f0f0, roughness: 0.8 })),
   leaf: () => std({ color: 0x5b8f3a, roughness: 0.8, flatShading: true, side: THREE.DoubleSide }),
   "leaf-dark": () => std({ color: 0x3f6f2c, roughness: 0.8, flatShading: true, side: THREE.DoubleSide }),
   soil: () => std({ color: 0x4a3626, roughness: 1 }),

@@ -3,7 +3,7 @@
 const SPEC = {
   hour: [6, 20], sun: [0, 2], ambient: [0, 2], softness: [0, 8], shadowStrength: [0, 1], haze: [0, 1], exposure: [0.5, 1.6],
   clouds: [0, 1], cloudSpeed: [0, 3], wind: [0, 359], cloudShadow: [0, 1], weatherAmount: [0, 1], windStrength: [0, 1],
-  sunElevation: [2, 90], sunAzimuth: [0, 359], sunColor: [0, 1],
+  sunElevation: [2, 90], sunAzimuth: [0, 359], sunColor: [0, 1], wear: [0, 1],
   groundHue: [0, 359], groundIntensity: [0, 1], groundBrightness: [0.4, 1.6], gridIntensity: [0, 1], outdoorGridOpacity: [0, 1],
 };
 // Clouds (Outdoor only): how much of the sky they cover, how fast they drift (1 = about 8 m/s) and
@@ -22,6 +22,9 @@ export const WEATHERS = Object.freeze([
 ]);
 const WEATHER_IDS = WEATHERS.map((w) => w.id);
 const WEATHER = { weather: "none", weatherAmount: 0.6, windStrength: 0.3 };
+// Wear: grime, dust at the base and fine dents on every prop and surroundings element (0 = clean,
+// 1 = well used). (Contact shadows are a per-browser choice: ui/prefs.js.)
+const WEAR = { wear: 0.5 };
 // Outdoor: a 1 m grid on the ground, off by default, with its own opacity.
 const OUTDOOR_GRID = { outdoorGrid: false, outdoorGridOpacity: 0.35, roof: true };       // roof: Industrial's Show roof
 /** Each surroundings' own grid: Blueprint's pale ink lines, Technical's dark tile seams (intensity 1 = as drawn). */
@@ -70,16 +73,16 @@ const FOLIAGE_IDS = FOLIAGE.map((f) => f.id);
 
 // Outdoor (the user's chosen look): the sun set by hand, high and warm white, 75 % cloud.
 export const LOOK_DEFAULTS = Object.freeze({ hour: 15.75, sun: 0.85, ambient: 1.05, shadows: true, softness: 4, shadowStrength: 0.55, haze: 0.15, exposure: 1, ground: "gravel", foliage: "nordic",
-  clouds: 0.45, cloudSpeed: 0.5, wind: 70, cloudShadow: 0.5, sunAuto: false, sunElevation: 31, sunAzimuth: 35, sunColor: 0.78, ...TONE, ...OUTDOOR_GRID, ...WEATHER });
+  clouds: 0.45, cloudSpeed: 0.5, wind: 70, cloudShadow: 0.5, sunAuto: false, sunElevation: 31, sunAzimuth: 35, sunColor: 0.78, ...TONE, ...OUTDOOR_GRID, ...WEATHER, ...WEAR });
 // The Technical surroundings: brighter afternoon light with softer, lighter shadows.
 export const TECHNICAL_LOOK = Object.freeze({ hour: 16, sun: 0.85, ambient: 1.05, shadows: true, softness: 4, shadowStrength: 0.55, haze: 0.15, exposure: 1, ground: "sand", foliage: "mixed",
   clouds: 0.45, cloudSpeed: 0.5, wind: 70, cloudShadow: 0.5, sunAuto: false, sunElevation: 31, sunAzimuth: 35, sunColor: 0.78,
-  groundHue: 220, groundIntensity: 0, groundBrightness: 1.1, walls: false, gridShown: true, gridIntensity: 0.4, gridColor: null, ...OUTDOOR_GRID, ...WEATHER });
+  groundHue: 220, groundIntensity: 0, groundBrightness: 1.1, walls: false, gridShown: true, gridIntensity: 0.4, gridColor: null, ...OUTDOOR_GRID, ...WEATHER, ...WEAR });
 
 // Blueprint: late-morning light with soft shadows; no haze.
 export const BLUEPRINT_LOOK = Object.freeze({ hour: 11, sun: 0.85, ambient: 1.05, shadows: true, softness: 4, shadowStrength: 0.55, haze: 0.15, exposure: 1, ground: "sand", foliage: "mixed",
   clouds: 0.45, cloudSpeed: 0.5, wind: 70, cloudShadow: 0.5, sunAuto: false, sunElevation: 31, sunAzimuth: 35, sunColor: 0.78,
-  groundHue: 220, groundIntensity: 0.54, groundBrightness: 0.4, walls: true, gridShown: true, gridIntensity: 0.14, gridColor: "#ffffff", ...OUTDOOR_GRID });
+  groundHue: 220, groundIntensity: 0.54, groundBrightness: 0.4, walls: true, gridShown: true, gridIntensity: 0.14, gridColor: "#ffffff", ...OUTDOOR_GRID, ...WEAR });
 
 // Industrial (indoors): lit by the hall's lamps, a little dust in the air, softer shadows.
 export const INDUSTRIAL_LOOK = Object.freeze({ ...TECHNICAL_LOOK, sun: 0.9, ambient: 1, softness: 5, shadowStrength: 0.5, haze: 0.06, exposure: 1.05, walls: true, gridIntensity: null });
