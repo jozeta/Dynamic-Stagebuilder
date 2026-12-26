@@ -190,9 +190,19 @@ test("(32) the save alert says why storage is off", () => {
   assert.deepEqual(saveStatusText("error", { memory: false }), { text: "Not saved: storage error", tone: "lg-bad" });
 });
 
-test("(dec26-2) a brief built by Print is reused by beforeprint only right after, never for good", async () => {
-  const { builtRecently } = await import("../js/ui/print.js");
-  assert.equal(builtRecently(0, 5000), false, "never built");
-  assert.equal(builtRecently(1000, 1500), true, "the dialog opening just after Print");
-  assert.equal(builtRecently(1000, 1000 + 60000), false, "a later ⌘P after a print that never fired afterprint");
+test("(dec26-2) a brief built by Print is kept for its dialog however long it takes, and dropped at the next click or key", async () => {
+  const { createPrintHold } = await import("../js/ui/print.js");
+  const target = new EventTarget();
+  const hold = createPrintHold(target);
+  assert.equal(hold.held, false, "nothing built");
+  hold.hold();
+  assert.equal(hold.held, true, "Safari's prompt can take any time: still the built one");
+  target.dispatchEvent(new Event("afterprint"));
+  assert.equal(hold.held, false, "printed");
+  hold.hold();
+  target.dispatchEvent(new Event("keydown"));                 // ⌘P later, after a print() that never fired afterprint
+  assert.equal(hold.held, false, "the next key press builds afresh");
+  hold.hold();
+  target.dispatchEvent(new Event("pointerdown"));
+  assert.equal(hold.held, false, "so does the next click");
 });

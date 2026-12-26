@@ -23,7 +23,7 @@ import { attachShortcuts } from "./ui/shortcuts.js";
 import { createAbout } from "./ui/about.js";
 import { createBriefing } from "./ui/briefing.js";
 import { createSettings } from "./ui/settings.js";
-import { renderPrint, renderMatchPrint, imagesReady, builtRecently } from "./ui/print.js";
+import { renderPrint, renderMatchPrint, imagesReady, createPrintHold } from "./ui/print.js";
 import { h, icon } from "./ui/dom.js";
 import { createStage, newStage } from "./model/stage.js";
 import { validateStage } from "./model/schema.js";
@@ -316,7 +316,7 @@ function snapshot() {
 const appUrl = () => `${location.origin}${location.pathname}`;
 // The brief is built, and its 3D image fully decoded, before the print dialog opens: a large image
 // that is still loading prints as a blank page 2. ⌘P / Ctrl+P (beforeprint) builds it too.
-let printBuiltAt = 0;                       // when Print (or Print the match) built the print root
+const printHold = createPrintHold();         // Print (or Print the match) built the print root for its dialog
 async function buildPrint() {
   const root = document.getElementById("print");
   renderPrint(root, editor.stage(), snapshot(), { club: loadClub() });
@@ -324,16 +324,15 @@ async function buildPrint() {
 }
 async function printBrief() {
   await buildPrint();
-  printBuiltAt = Date.now();      // Safari's print() returns before beforeprint fires
+  printHold.hold();               // Safari's print() returns before beforeprint fires
   window.print();
 }
 // Built afresh every time: the club's name and logo, the run's look and hidden props are not part
 // of the stage, so an unchanged stage may still print differently.
 window.addEventListener("beforeprint", () => {
-  if (builtRecently(printBuiltAt)) return;                        // Print (or Print the match) just built it
+  if (printHold.held) return;                                     // Print (or Print the match) built it
   renderPrint(document.getElementById("print"), editor.stage(), snapshot(), { club: loadClub() });
 });
-window.addEventListener("afterprint", () => { printBuiltAt = 0; });
 
 // While Shooter's eye looks from the start ("start") or a shooting position, that marker (with its
 // man) and the selection helpers are hidden, as they would sit right round the camera; walking from
@@ -577,7 +576,7 @@ const projects = createProjects({
     const root = document.getElementById("print");
     renderMatchPrint(root, match, now, { club: loadClub() });
     await imagesReady(root);                 // the club logo on every page, loaded before the dialog
-    printBuiltAt = Date.now();               // see printBrief
+    printHold.hold();                        // see printBrief
     window.print();
   },
   currentId: () => (blankStage.on ? null : editor.stage().id),

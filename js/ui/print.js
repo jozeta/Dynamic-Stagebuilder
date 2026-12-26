@@ -208,9 +208,14 @@ export async function imagesReady(root) {
 }
 
 /**
- * Was the brief built by Print (at `at`, ms) recent enough for beforeprint to keep it? A print()
- * that never fires afterprint (an ignored Safari prompt) must not pin an old brief for good.
+ * Keeps the print root that Print (or Print the match) built for its own dialog: beforeprint leaves
+ * it alone while held. Safari's print() returns before its prompt is answered, so no time limit;
+ * it is let go when printing ends (afterprint) or at the next click or key press (a later ⌘P, or a
+ * print() that never fired afterprint), so an old brief is never kept for good.
  */
-export function builtRecently(at, now = Date.now(), within = 3000) {
-  return at > 0 && now - at >= 0 && now - at < within;
+export function createPrintHold(target = window) {
+  let held = false;
+  const release = () => { held = false; };
+  for (const type of ["afterprint", "keydown", "pointerdown"]) target.addEventListener(type, release, { capture: true });
+  return { hold() { held = true; }, get held() { return held; } };
 }
