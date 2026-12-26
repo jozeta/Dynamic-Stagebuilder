@@ -6,8 +6,8 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 - Tyre wall surroundings: the Outdoor range with the bay ringed by car tyres stacked five or six
   high along its sides and back (the up-range side open), a concrete retaining wall behind them and
-  the earth banks beyond; it follows tapered and other bay shapes and has Outdoor's ground, plants,
-  grid, weather and light settings.
+  the earth banks beyond; it follows tapered and other bay shapes (a drawn bay keeps Outdoor's banks)
+  and has Outdoor's ground, plants, grid, weather and light settings.
 
 - Card heights: every card of an IPSC or mini target has *Up or down (cm)* in the inspector (a
   field and 1 cm arrow buttons, −50 to +50 cm), to set the gap or overlap between cards in any

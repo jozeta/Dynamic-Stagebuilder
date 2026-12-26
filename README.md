@@ -88,7 +88,8 @@ training, and want a clear briefing sheet without drawing the map by hand.
 - **Five surroundings,** Outdoor (a dirt range with earth banks, bushes and trees, stones, a
   choice of sand, light sand, dark sand, red dirt or gravel, and an optional ground grid), Tyre wall
   (the same range with the bay ringed by car tyres stacked five or six high along its sides and
-  back, a concrete retaining wall behind them, following tapered and other bay shapes), Technical
+  back, a concrete retaining wall behind them, following tapered and other bay shapes; a drawn bay
+  keeps Outdoor's banks), Technical
   (grey floor, grid), Blueprint (an endless, worn blue drafting sheet with grid, title block,
   comments, arrows and stamps) and Industrial (a worn indoor factory hall, with a roof you can hide
   and an optional floor grid). Every surroundings' grid can be turned on or off in Settings.

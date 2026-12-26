@@ -12,12 +12,12 @@ import { tyreStacks, tyreWallSegments, TYRE } from "../../model/tyre-wall.js";
 // every face points out.
 function tyreGeometry() {
   const { inner: r0, radius: r1, height: h } = TYRE;
+  // Few points and 16 sides: hundreds of tyres stay light on an iPad (about 290 triangles each).
   const pts = [
-    [r0, h * 0.2], [r0 + 0.025, h * 0.04], [r0 + 0.06, 0], [r1 - 0.05, 0.004], [r1 - 0.015, h * 0.12],
-    [r1, h * 0.32], [r1 + 0.002, h * 0.5], [r1, h * 0.68], [r1 - 0.015, h * 0.88], [r1 - 0.05, h - 0.004],
-    [r0 + 0.06, h], [r0 + 0.025, h * 0.96], [r0, h * 0.8], [r0, h * 0.2],
+    [r0, h * 0.2], [r0 + 0.05, 0], [r1 - 0.05, 0.004], [r1 - 0.01, h * 0.18], [r1, h * 0.5],
+    [r1 - 0.01, h * 0.82], [r1 - 0.05, h - 0.004], [r0 + 0.05, h], [r0, h * 0.8], [r0, h * 0.2],
   ].map(([x, y]) => new THREE.Vector2(x, y));
-  const g = new THREE.LatheGeometry(pts, 28);
+  const g = new THREE.LatheGeometry(pts, 16);
   g.computeVertexNormals();
   return g;
 }
@@ -77,7 +77,7 @@ function buildWall(bay) {
   const g = new THREE.Group();
   g.name = "tyre-wall-concrete";
   const mat = concreteMaterial();
-  const H = TYRE.wallHeight, T = TYRE.wallThick, SINK = 0.15;        // sunk into the ground a little
+  const H = TYRE.wallHeight, T = TYRE.wallThick, SINK = 0.4;         // sunk into the ground, so uneven ground leaves no gap
   for (const { from, to } of tyreWallSegments(bay)) {
     const L = Math.hypot(to[0] - from[0], to[1] - from[1]);
     if (L < 0.05) continue;
