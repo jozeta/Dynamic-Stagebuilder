@@ -4,6 +4,8 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 ## Unreleased
 
+## 0.17.0 (2026-12-26)
+
 - A more lived-in look: every prop and surroundings element (walls, barrels, targets, steel, cars,
   the tyre wall, concrete, berms and buildings) now shows some wear: grime, a band of dust rising
   from the ground and fine dents that catch the light. *Settings → Environment → Wear and dirt*
