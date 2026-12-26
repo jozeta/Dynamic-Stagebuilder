@@ -373,7 +373,8 @@ Stage settings are in the left panel's *Projects* tab while a stage is open (its
 
 Prop settings (inspector, one prop selected): label (targets), rotation, and per prop: stand height
 for paper targets (0.1–2 m, default 0.7 m to the lowest card's bottom), layout (default one
-card) and what each card is (target or no-shoot, with or without hard cover; default target), target style (Classic or With head), base height for steel, plate size
+card) and what each card is (target or no-shoot, with or without hard cover; default target), each
+card's own height (up or down from its place, −50 to +50 cm, default 0), target style (Classic or With head), base height for steel, plate size
 (15–30 cm), wall length (0.5–4 m) and height (0.5–2.5 m), mesh colour (black/blue), frame
 (wood/black), port width, height and bottom edge, door width and height, paint for poppers and
 plates (white/yellow), plates on a Texas star (5 or 10) or plate rack (4–8), mover track length
@@ -410,8 +411,12 @@ are (one card, two side by side, two one above the other, three side by side, an
 the IPSC Target Array Book). One dropdown per card then appears, named by its place (*Left*,
 *Upper (behind)*, *Middle (in front)*…): choose *Target* or *No-shoot*, each also with hard cover
 (lower ¼, ⅓ or ½, left or right half, lower diagonal). A new layout starts with its usual cards,
-such as a no-shoot in front. The inspector warns when the top of the array is above 1.8 m (1.6 m for mini targets),
-the IPSC limit. Moving and reactive targets (swinger, drop turner, clamshell, mover, Texas star,
+such as a no-shoot in front. Each card also has *up or down (cm)*: move it from its place in the
+layout, with the field or the arrow buttons in 1 cm steps, to set the gap or the overlap between
+cards; a single card moves on its sticks while the stand height stays. The inspector warns when the
+top of the array is above 1.8 m (1.6 m for mini targets), the IPSC limit, when a card stapled in
+front no longer reaches the card behind it, and when it hides the top of the card behind (IPSC
+Target Array Handbook 2.1). Moving and reactive targets (swinger, drop turner, clamshell, mover, Texas star,
 plate rack, dueling tree) are in their own group.
 
 **Draw fault lines and shooting areas.** Choose *Fault line* or *Shooting area* at the top of the props panel, tap

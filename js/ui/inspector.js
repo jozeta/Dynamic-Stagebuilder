@@ -4,7 +4,7 @@
 import { h, icon } from "./dom.js";
 import { getProp, propName, popperKindLabel } from "../model/props.js";
 import { labelPrefix } from "../model/numbering.js";
-import { LAYOUTS, CARD_KINDS, CARD_PARAMS, FLIP_PARAMS, layoutOf, cardKinds, arrayIssues } from "../model/arrays.js";
+import { LAYOUTS, CARD_KINDS, CARD_PARAMS, FLIP_PARAMS, RISE_PARAMS, RISE_LIMIT, layoutOf, cardKinds, arrayIssues } from "../model/arrays.js";
 import { canBeActivated, isActivator, activatorsFor, activatorOf, activationLinks, describe } from "../model/activation.js";
 import { isLocked } from "../model/layers.js";
 import { sightFrom, safetyRings } from "../model/safety.js";
@@ -83,7 +83,7 @@ export function createInspector(root, { editor, stageRoot = null, shapes = { lis
       // Options for one choice only (a wall's port or door settings): shown when that is chosen.
       if (spec.when && !Object.entries(spec.when).every(([wk, wv]) => o.params[wk] === wv)) continue;
       // A paper target: its layout, then one choice per card of that layout, named by its place.
-      if (CARD_PARAMS.includes(k) || FLIP_PARAMS.includes(k)) continue;
+      if (CARD_PARAMS.includes(k) || FLIP_PARAMS.includes(k) || RISE_PARAMS.includes(k)) continue;
       if (k === "layout") {
         nodes.push(field("Layout", select(k, layoutOf(o.params).id, LAYOUTS.map((l) => [l.id, l.name]), (v) => d({ type: "setParams", id: o.id, params: { layout: v } }))));
         const kinds = cardKinds(o.params);
@@ -95,6 +95,15 @@ export function createInspector(root, { editor, stageRoot = null, shapes = { lis
           const flip = h("input", { type: "checkbox", class: "lg-toggle", id: fid, dataset: { field: FLIP_PARAMS[i] }, onchange: (e) => d({ type: "setParams", id: o.id, params: { [FLIP_PARAMS[i]]: e.target.checked } }) });
           flip.checked = o.params[FLIP_PARAMS[i]] === true;
           nodes.push(h("div", { class: "lg-field lg-field-inline" }, [h("label", { for: fid, text: layoutOf(o.params).cards.length > 1 ? `${c.name}: upside down` : "Upside down" }), flip]));
+          // Its own height: up (+) or down (−) from its place, in centimetres, to set the gap between
+          // cards; a single card moves on its sticks. The buttons step 1 cm (touch).
+          const rk = RISE_PARAMS[i], cm = Math.round((Number(o.params[rk]) || 0) * 100);
+          const setCm = (v) => d({ type: "setParams", id: o.id, params: { [rk]: Math.max(-RISE_LIMIT, Math.min(RISE_LIMIT, v / 100)) } });
+          nodes.push(field(layoutOf(o.params).cards.length > 1 ? `${c.name}: up or down (cm)` : "Card up or down (cm)", h("div", { class: "lg-row rot-row" }, [
+            h("button", { type: "button", class: "lg-btn lg-btn-icon", "aria-label": "Down 1 cm", onclick: () => setCm(cm - 1) }, [icon("chevd")]),
+            numberInput(rk, cm, { min: -RISE_LIMIT * 100, max: RISE_LIMIT * 100, step: 1 }, setCm),
+            h("button", { type: "button", class: "lg-btn lg-btn-icon", "aria-label": "Up 1 cm", onclick: () => setCm(cm + 1) }, [icon("chevu")]),
+          ])));
         });
         continue;
       }

@@ -54,6 +54,11 @@ export const MAX_CARDS = 3;
 export const CARD_PARAMS = Object.freeze(["card1", "card2", "card3"]);
 // A card mounted upside down (turned half round in its own plane), one switch per card.
 export const FLIP_PARAMS = Object.freeze(["flip1", "flip2", "flip3"]);
+// How far each card is moved up (+) or down (−) from its place in the layout, in metres: the gap or
+// overlap between cards; a single card moves on its sticks (the stand height stays).
+export const RISE_PARAMS = Object.freeze(["rise1", "rise2", "rise3"]);
+export const RISE_LIMIT = 0.5;
+const riseOf = (p, i) => { const v = Number(p[RISE_PARAMS[i]]); return Number.isFinite(v) ? Math.max(-RISE_LIMIT, Math.min(RISE_LIMIT, v)) : 0; };
 
 export const HARD_COVERS = Object.freeze([
   { id: "none", name: "None" },
@@ -111,7 +116,7 @@ export function cardKinds(params = {}) {
 /** The params a layout starts with: the layout, its usual cards, each the right way up. */
 export function layoutDefaults(id) {
   const l = layoutOf({ layout: id });
-  return Object.fromEntries([["layout", l.id], ...l.defaults.map((k, i) => [CARD_PARAMS[i], k]), ...FLIP_PARAMS.map((k) => [k, false])]);
+  return Object.fromEntries([["layout", l.id], ...l.defaults.map((k, i) => [CARD_PARAMS[i], k]), ...FLIP_PARAMS.map((k) => [k, false]), ...RISE_PARAMS.map((k) => [k, 0])]);
 }
 
 const MIRROR_COVER = { "left-1/2": "right-1/2", "right-1/2": "left-1/2" };
@@ -120,11 +125,13 @@ export function mirrorPaper(params) {
   const p = current(params), l = layoutOf(p);
   const kinds = cardKinds(p).map((id) => { const { kind, cover } = parseKind(id); return MIRROR_COVER[cover] ? `${kind}:${MIRROR_COVER[cover]}` : id; });
   const flips = FLIP_PARAMS.map((k) => p[k] === true);
-  if (l.swap) { const [a, b] = l.swap; [kinds[a], kinds[b]] = [kinds[b], kinds[a]]; [flips[a], flips[b]] = [flips[b], flips[a]]; }
+  const rises = RISE_PARAMS.map((_, i) => riseOf(p, i));
+  if (l.swap) { const [a, b] = l.swap; [kinds[a], kinds[b]] = [kinds[b], kinds[a]]; [flips[a], flips[b]] = [flips[b], flips[a]]; [rises[a], rises[b]] = [rises[b], rises[a]]; }
   const out = { ...p, layout: l.mirror || l.id };
   delete out.presentation; delete out.hardCover;
   kinds.forEach((k, i) => { out[CARD_PARAMS[i]] = k; });
   FLIP_PARAMS.forEach((k, i) => { if (k in p || flips[i]) out[k] = flips[i]; });
+  RISE_PARAMS.forEach((k, i) => { if (k in p || rises[i]) out[k] = rises[i]; });
   return out;
 }
 
@@ -138,7 +145,8 @@ export function arrayCards(obj) {
   const p = current(obj.params), kinds = cardKinds(p);
   const raw = layoutOf(p).cards.map((c, i) => ({ ...parseKind(kinds[i]), x: c.x * w, y: c.y === "up" ? h + STACK_GAP : c.y * h, layer: c.layer, flip: p[FLIP_PARAMS[i]] === true }));
   const low = Math.min(...raw.map((c) => c.y));
-  return raw.map((c) => ({ kind: c.kind, x: c.x, y: c.y - low, layer: c.layer, cover: c.cover, flip: c.flip }));
+  // The layout puts its lowest card at 0; each card's own height is added after, so a single card's moves too.
+  return raw.map((c, i) => ({ kind: c.kind, x: c.x, y: c.y - low + riseOf(p, i), layer: c.layer, cover: c.cover, flip: c.flip }));
 }
 
 /** How many scoring targets and no-shoots the prop is. */
@@ -194,6 +202,32 @@ export function arrayIssues(obj, rules = TARGET_ARRAY_RULES) {
   const mini = isMini(obj.type);
   const max = rules.maxTop[mini ? "mini" : "ipsc"];
   const top = (obj.params?.mountHeight ?? 0) + arrayExtent(obj).top;
-  if (top <= max + 1e-9) return [];
-  return [`The top is at ${top.toFixed(2)} m: ${mini ? "mini targets" : "IPSC targets"} must not be higher than ${max} m (${rules.edition}, ${rules.heightRule}).`];
+  const out = [];
+  if (top > max + 1e-9) out.push(`The top is at ${top.toFixed(2)} m: ${mini ? "mini targets" : "IPSC targets"} must not be higher than ${max} m (${rules.edition}, ${rules.heightRule}).`);
+  return [...out, ...stapleIssues(obj, rules)];
+}
+
+// Stapled cards (front on the main cards, front2 on the front ones) moved by their heights: one must
+// still reach a card behind it, and must leave that card's top in view.
+const STAPLE_ORDER = { main: 0, front: 1, front2: 2 };
+const MIN_TOP_SHOWN = 0.02;            // m of the card behind left showing above a card in front
+function stapleIssues(obj, rules) {
+  const { w, h } = paperSize(obj);
+  const lt = layoutOf(current(obj.params));
+  const cards = arrayCards(obj).map((c, i) => ({ ...c, name: lt.cards[i].name, order: STAPLE_ORDER[c.layer] }));
+  const across = (a, b) => Math.abs(a.x - b.x) < w - 1e-9;
+  const out = [];
+  for (const c of cards) {
+    if (!(c.order > 0)) continue;
+    const behind = cards.filter((b) => b.order === c.order - 1 && across(b, c));
+    if (behind.length && !behind.some((b) => c.y < b.y + h - 1e-9 && c.y + h > b.y + 1e-9)) {
+      out.push(`${c.name} no longer reaches the card behind it, so it can't be stapled on: move it back toward it.`);
+    }
+    for (const b of cards.filter((x) => x.order < c.order && across(x, c))) {
+      if (c.y + h > b.y + h - MIN_TOP_SHOWN + 1e-9 && c.y < b.y + h) {
+        out.push(`${c.name} hides the top of ${b.name.toLowerCase()}: the top of every card must stay in view (${rules.edition}, ${rules.topRule}).`);
+      }
+    }
+  }
+  return out;
 }

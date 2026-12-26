@@ -6,7 +6,7 @@
 // Diagrams); plates 15–30 cm (Appendix C3a).
 import { bermSize } from "./berm.js";
 
-import { PAPER_SIZES, TARGET_STYLES, LAYOUTS, LAYOUT_ALIASES, CARD_KINDS, CARD_PARAMS, FLIP_PARAMS, fromPresentation, paperSize, arrayExtent } from "./arrays.js";
+import { PAPER_SIZES, TARGET_STYLES, LAYOUTS, LAYOUT_ALIASES, CARD_KINDS, CARD_PARAMS, FLIP_PARAMS, RISE_PARAMS, RISE_LIMIT, fromPresentation, paperSize, arrayExtent } from "./arrays.js";
 import { STANCES, positionSize } from "./positions.js";
 import { ANIMATE_PARAM } from "./animation.js";
 export { PAPER_SIZES, TARGET_STYLES, paperSize };
@@ -135,6 +135,7 @@ const mount = {
   layout: { default: "single", options: LAYOUTS.map((l) => l.id) },
   ...Object.fromEntries(CARD_PARAMS.map((k) => [k, { default: "target", options: CARD_KINDS.map((c) => c.id) }])),
   ...Object.fromEntries(FLIP_PARAMS.map((k) => [k, { default: false, bool: true }])),
+  ...Object.fromEntries(RISE_PARAMS.map((k) => [k, { default: 0, min: -RISE_LIMIT, max: RISE_LIMIT, step: 0.01 }])),
   mountHeight: { default: 0.7, min: 0.1, max: 2.0, step: 0.05 },
   style: { default: "classic", options: TARGET_STYLES },
 };

@@ -37,5 +37,6 @@ export const TARGET_ARRAY_RULES = Object.freeze({
   edition: "IPSC Target Array Handbook, January 2019 Edition",
   maxTop: Object.freeze({ ipsc: 1.8, mini: 1.6 }),
   heightRule: "1.5",
+  topRule: "2.1",                    // the top of every card in an array stays in view
   carnivalRule: "4.1",
 });

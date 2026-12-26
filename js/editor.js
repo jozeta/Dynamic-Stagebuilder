@@ -5,7 +5,7 @@ import { createStage, addObject, updateObject, removeObjects, duplicateObjects, 
   setSetting, setBay, setBriefing, pruneSelection, START_ID } from "./model/stage.js";
 import { createHistory, commit, replacePresent, undo, redo } from "./model/history.js";
 import { assignLabels, renumber, setLabel, closeGaps, relabelInPlace } from "./model/numbering.js";
-import { fitStand, arrayCounts, arrayExtent, layoutDefaults, CARD_PARAMS } from "./model/arrays.js";
+import { fitStand, arrayCounts, arrayExtent, layoutDefaults, CARD_PARAMS, RISE_PARAMS } from "./model/arrays.js";
 import { takeBuildingPieces, putBackPieces } from "./model/surroundings.js";
 import { snapPoint, snapAngle, clampToBay, gridOrigin } from "./model/snap.js";
 import { isRect, insideBay, isDrawn, onFloor, recentredRows } from "./model/bay.js";
@@ -284,6 +284,8 @@ export function createEditor({ stage = createStage(), onChange = () => {} } = {}
       }
       // A paper target's stand height is whole centimetres (typed, or set to keep the top in place).
       if (paper && Number.isFinite(next.mountHeight)) next = { ...next, mountHeight: Math.round(next.mountHeight * 100) / 100 };
+      // A card's own height: whole centimetres too.
+      if (paper) for (const k of RISE_PARAMS) if (Number.isFinite(next[k])) next = { ...next, [k]: Math.round(next[k] * 100) / 100 };
       // An automatic label follows a change in how many targets the prop is (a card layout, a
       // mover's targets), renumbered where it is so no gap is left.
       const relabel = getProp(o.type).scoring === "paper" && !o.labelManual && arrayCounts({ type: o.type, params: next }).paper !== arrayCounts(o).paper;

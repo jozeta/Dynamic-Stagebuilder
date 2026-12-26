@@ -4,6 +4,12 @@ All notable changes to Dynamic-Stagebuilder are listed here, newest first.
 
 ## Unreleased
 
+- Card heights: every card of an IPSC or mini target has *Up or down (cm)* in the inspector (a
+  field and 1 cm arrow buttons, −50 to +50 cm), to set the gap or overlap between cards in any
+  layout; a single card moves on its sticks, the stand height kept. Saved with the stage, kept by
+  Mirror, reset by a new layout. The inspector warns when a stapled card no longer reaches the card
+  behind it, or hides that card's top (IPSC Target Array Handbook 2.1).
+
 - Distances on screen: Top view draws the printed distance sheet's lines (down range, then across)
   on the ground with their lengths, following props as they move; with exactly two things selected
   (props or the start box), a faint dashed line joins them with the distance between their centres.
