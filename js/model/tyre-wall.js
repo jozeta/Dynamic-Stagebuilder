@@ -71,7 +71,10 @@ export function tyreWallSegments(bay) {
     const s0 = end(0, -1), s1 = end(e.L, 1);
     if (s1 - s0 < TYRE.wallThick) continue;
     let room = true;
-    for (let k = 0; k <= 24 && room; k++) room = outsideDistance(at(e, s0 + ((s1 - s0) * k) / 24, wd), bay) >= wd - T2 - 1e-6;
+    for (let k = 0; k <= 24 && room; k++) {
+      const p = at(e, s0 + ((s1 - s0) * k) / 24, wd);
+      if (p[1] >= 0) room = outsideDistance(p, bay) >= wd - T2 - 1e-6;      // up range of the bay is open: nothing to run into
+    }
     if (room) out.push({ from: at(e, s0, wd), to: at(e, s1, wd) });
   }
   return out;

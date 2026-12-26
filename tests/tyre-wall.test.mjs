@@ -124,3 +124,10 @@ test("a light tyre: few enough triangles for an iPad with hundreds of them", () 
   assert.ok(tris <= 320, `${tris} triangles a tyre`);
   env.dispose();
 });
+
+test("a bay tapered steeply toward the front keeps its side walls", async () => {
+  const { cleanBay } = await import("../js/model/bay.js");
+  for (const b of [{ width: 20, depth: 10, shape: "taper", narrowEnd: "front", narrowWidth: 4 }, { width: 20, depth: 15, shape: "taper", narrowEnd: "front", narrowWidth: 1 }]) {
+    assert.equal(tyreWallSegments(cleanBay(b)).length, 3, JSON.stringify(b));
+  }
+});
